@@ -1,3 +1,5 @@
+import type { SiteAnnouncementConfig } from './siteAnnouncement'
+
 const API_BASE = '/api/content/admin'
 const PASSWORD_ITERATIONS = 100
 
@@ -252,6 +254,17 @@ export function saveContentSettings(deploymentHookUrl: string) {
   return request<{ deploymentHookUrl: string }>('/settings', {
     method: 'PUT',
     body: JSON.stringify({ deploymentHookUrl }),
+  })
+}
+
+export function getAdminAnnouncement() {
+  return request<SiteAnnouncementConfig>('/announcement')
+}
+
+export function saveAdminAnnouncement(announcement: SiteAnnouncementConfig) {
+  return request<SiteAnnouncementConfig>('/announcement', {
+    method: 'PUT',
+    body: JSON.stringify(announcement),
   })
 }
 

@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { SQLiteD1 } from './db.mjs'
 import { createSiteContent } from './site-content.mjs'
+import { createSiteHandler } from './site-handler.mjs'
+import { onRequest, readSiteAnnouncement } from './generated/content-api.mjs'
 import { render } from '../dist/server/entry-server.js'
 
 test('production SSR shares content templates, emits portal hydration anchors, and isolates request state', async t => {
@@ -22,4 +25,66 @@ test('production SSR shares content templates, emits portal hydration anchors, a
   assert.equal(community.status, 200)
   assert.match(community.appHtml, /立即申请/)
   assert.doesNotMatch(community.head, /<title>FTB/)
+})
+
+test('banner edits are authenticated and update cached HTML and localized links at runtime', async t => {
+  const db = new SQLiteD1(':memory:', 'database/content-cms.sql')
+  t.after(() => db.close())
+  const content = createSiteContent({ db, maxAge: 60000, readAnnouncement: readSiteAnnouncement })
+  const site = createSiteHandler({
+    content,
+    renderer: async () => render,
+    template: async () => '<html lang="zh-CN"><head><!--seo-head--></head><body><!--app-html--><!--app-teleports--></body></html>',
+  })
+  const token = 'announcement-admin-session'
+  await db.prepare("INSERT INTO cms_sessions(token_hash, expires_at) VALUES(?, '2099-01-01')")
+    .bind(createHash('sha256').update(token).digest('base64url')).run()
+  const origin = 'https://site.test'
+  const request = (path, { body, session = true, requestOrigin = origin } = {}) => onRequest({
+    env: { CONTENT_DB: db, CONTENT_CHANGED: site.invalidate },
+    params: { path: path.split('/') },
+    request: new Request(origin + '/api/content/' + path, {
+      method: body ? 'PUT' : 'GET',
+      headers: { Origin: requestOrigin, ...(session ? { Cookie: 'cms_content_session=' + token } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+  })
+  const admin = 'admin/announcement'
+  const home = async () => (await site.handle(new Request(origin + '/'))).text()
+  assert.match(await home(), /恐镜症汉化现已发布/)
+  assert.equal((await request(admin, { session: false })).status, 401)
+  assert.equal((await (await request(admin)).json()).messages['en-US'].action, 'View')
+
+  const announcement = {
+    enabled: true,
+    messages: {
+      'zh-CN': { body: '最新公告 $&', action: '站内查看', link: '/community#join' },
+      'zh-TW': { body: '最新消息', action: '', link: '' },
+      'en-US': { body: 'Latest news', action: 'Details', link: 'https://example.test/news' },
+    },
+  }
+  assert.equal((await request(admin, { body: announcement, session: false })).status, 401)
+  assert.equal((await request(admin, { body: announcement, requestOrigin: 'https://other.test' })).status, 403)
+  const invalid = structuredClone(announcement)
+  invalid.messages['en-US'].link = '//example.test/news'
+  assert.equal((await request(admin, { body: invalid })).status, 400)
+  assert.equal((await request(admin, { body: announcement })).status, 200)
+
+  const html = await home()
+  assert.match(html, /最新公告 \$&amp;/)
+  assert.match(html, /href="\/community#join"/)
+  const state = JSON.parse(html.match(/id="vmct-content" type="application\/json">([^<]+)/)[1])
+  assert.deepEqual(state.announcement, announcement)
+  const english = await render('/', state, 'en-US')
+  assert.match(english.appHtml, /Latest news/)
+  assert.match(english.appHtml, /href="https:\/\/example.test\/news"/)
+  const traditional = await render('/', state, 'zh-TW')
+  assert.match(traditional.appHtml, /最新消息/)
+  assert.doesNotMatch(traditional.appHtml, /class="site-announcement-link /)
+  const publicResponse = await request('announcement', { session: false })
+  assert.equal(publicResponse.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await publicResponse.json(), announcement)
+
+  assert.equal((await request(admin, { body: { ...announcement, enabled: false } })).status, 200)
+  assert.doesNotMatch(await home(), /class="site-announcement /)
 })

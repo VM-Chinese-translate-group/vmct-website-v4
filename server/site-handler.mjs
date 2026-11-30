@@ -29,7 +29,7 @@ export function createSiteHandler({ content, renderer, template, manifest = {}, 
     // Reuse that exact value for the first client navigation during hydration.
     state.path = pathname
     state.embedded = /^\/admin(?:\/|$)/.test(pathname) && url.searchParams.get('embedded') === '1'
-    const key = state.version + ':' + pathname
+    const key = JSON.stringify([state.version, pathname, state.announcement])
     const cacheable = !development && !/^\/admin(?:\/|$)/.test(pathname)
     let pending = cacheable && htmlCache.get(key)
     if (!pending) {
@@ -43,9 +43,9 @@ export function createSiteHandler({ content, renderer, template, manifest = {}, 
         const source = await template(pathname)
         const html = source.replace('<html lang="zh-CN">', `<html ${result.htmlAttrs}>`)
           .replace('<!--seo-head-->', result.head + '\n' + styles + '\n' + preload)
-          .replace('<!--app-html-->', result.appHtml)
+          .replace('<!--app-html-->', () => result.appHtml)
           .replace('<!--app-teleports-->', result.teleports || '')
-          .replace('</body>', `<script id="vmct-content" type="application/json">${serialize(state)}</script>\n</body>`)
+          .replace('</body>', () => `<script id="vmct-content" type="application/json">${serialize(state)}</script>\n</body>`)
         return { html, status: result.status }
       })()
       if (cacheable) {

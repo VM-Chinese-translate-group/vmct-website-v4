@@ -173,6 +173,77 @@ async function saveSetting(db: any, key: string, value: string) {
     .run()
 }
 
+const ANNOUNCEMENT_KEY = 'site_announcement'
+const defaultAnnouncement = {
+  enabled: true,
+  messages: {
+    'zh-CN': {
+      body: '11月最新成果！恐镜症汉化现已发布！',
+      action: '查看',
+      link: '/map/eisoptrophobia',
+    },
+    'zh-TW': {
+      body: '11月最新成果！恐镜症漢化現已釋出！',
+      action: '檢視',
+      link: '/map/eisoptrophobia',
+    },
+    'en-US': {
+      body: 'Latest November release: Eisoptrophobia localization is now available!',
+      action: 'View',
+      link: '/map/eisoptrophobia',
+    },
+  },
+}
+
+export async function readSiteAnnouncement(db: any) {
+  const stored = await setting(db, ANNOUNCEMENT_KEY)
+  return stored === undefined
+    ? defaultAnnouncement
+    : (JSON.parse(stored) as typeof defaultAnnouncement)
+}
+
+function validAnnouncementLink(link: string) {
+  if (/[\u0000-\u0020\u007f\\]/.test(link)) return false
+  if (link.startsWith('/')) return !link.startsWith('//')
+  if (!/^https?:\/\//i.test(link)) return false
+  try {
+    const url = new URL(link)
+    return Boolean(url.hostname) && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
+async function saveSiteAnnouncement(context: { request: Request; env: Env }) {
+  requireSameOrigin(context.request)
+  const input = await readJson(context.request)
+  if (typeof input?.enabled !== 'boolean') throw new ApiError(400, '请选择是否显示公告')
+  const messages = {} as typeof defaultAnnouncement.messages
+  for (const locale of Object.keys(defaultAnnouncement.messages) as (keyof typeof messages)[]) {
+    const message = input.messages?.[locale]
+    if (
+      typeof message?.body !== 'string' ||
+      typeof message.action !== 'string' ||
+      typeof message.link !== 'string'
+    )
+      throw new ApiError(400, `${locale} 的公告配置不完整`)
+    const body = message.body.trim()
+    const action = message.action.trim()
+    const link = message.link.trim()
+    if ((input.enabled && !body) || body.length > 300)
+      throw new ApiError(400, `${locale} 的公告正文须为 1–300 字`)
+    if ((link && !action) || action.length > 40)
+      throw new ApiError(400, `${locale} 的跳转按钮文字须为 1–40 字`)
+    if (link.length > 2048 || (link && !validAnnouncementLink(link)))
+      throw new ApiError(400, `${locale} 的链接须为以 / 开头的站内路径或完整的 HTTP(S) 网址`)
+    messages[locale] = { body, action, link }
+  }
+  const announcement = { enabled: input.enabled, messages }
+  await saveSetting(context.env.CONTENT_DB, ANNOUNCEMENT_KEY, JSON.stringify(announcement))
+  context.env.CONTENT_CHANGED?.()
+  return json(announcement)
+}
+
 async function ensureContentSchema(db: any) {
   const columns = await db.prepare('PRAGMA table_info(content_pages)').all()
   if (!(columns.results || []).some((column: any) => column.name === 'draft_version'))
@@ -934,6 +1005,8 @@ async function importContent(context: any) {
 export const onRequest = async (context: any) => {
   try {
     const path = route(context)
+    if (path === 'announcement' && context.request.method === 'GET')
+      return json(await readSiteAnnouncement(context.env.CONTENT_DB))
     await ensureContentSchema(context.env.CONTENT_DB)
     await ensureDownloads(context)
     if (path === 'downloads' && context.request.method === 'GET') return await publicDownloads(context)
@@ -950,6 +1023,10 @@ export const onRequest = async (context: any) => {
     if (path === 'admin/auth/logout' && context.request.method === 'POST')
       return await logout(context)
     await requireAdmin(context)
+    if (path === 'admin/announcement' && context.request.method === 'GET')
+      return json(await readSiteAnnouncement(context.env.CONTENT_DB))
+    if (path === 'admin/announcement' && context.request.method === 'PUT')
+      return await saveSiteAnnouncement(context)
     if (path === 'admin/feedback' || path.startsWith('admin/feedback/')) {
       requireSameOrigin(context.request)
       if (!context.env.FEEDBACK_ADMIN) throw new ApiError(503, '汉化征集数据库未接入')

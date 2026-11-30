@@ -47,7 +47,11 @@ export async function createApplication({ vite = null } = {}) {
   const productionTemplate = development ? null : fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
   const manifest = development ? {} : JSON.parse(fs.readFileSync(path.join(dist, '.vite', 'ssr-manifest.json'), 'utf8'))
   const productionRenderer = development ? null : (await import(pathToFileURL(path.join(dist, 'server', 'entry-server.js')).href)).render
-  const siteContent = createSiteContent({ db: contentDb, pagesDirectory: path.join(root, 'src', 'pages') })
+  const siteContent = createSiteContent({
+    db: contentDb,
+    pagesDirectory: path.join(root, 'src', 'pages'),
+    readAnnouncement: contentModule.readSiteAnnouncement,
+  })
   const site = createSiteHandler({ content: siteContent, development, manifest,
     frameOrigin: vmpmOrigin,
     renderer: async () => vite ? (await vite.ssrLoadModule('/src/entry-server.ts')).render : productionRenderer,

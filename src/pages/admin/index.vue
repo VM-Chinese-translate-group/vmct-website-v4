@@ -35,7 +35,7 @@
           <p v-if="!isFeedbackPage" class="mb-0 mt-1 text-sm text-[var(--text-2)]">
             {{
               isSettingsPage
-                ? '管理内容发布与登录安全。'
+                ? '管理横幅公告、内容发布与登录安全。'
                 : '草稿自动保存，可在左侧选择多个更改后统一发布。'
             }}
           </p>

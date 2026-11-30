@@ -64,7 +64,7 @@ async function repositoryPages(directory, prefix = '') {
   return pages
 }
 
-export function createSiteContent({ db, pagesDirectory, maxAge = 5000, now = Date.now }) {
+export function createSiteContent({ db, pagesDirectory, readAnnouncement, maxAge = 5000, now = Date.now }) {
   let current, pending, generation = 0
   let convertToTW
   const documents = new Map()
@@ -75,7 +75,10 @@ export function createSiteContent({ db, pagesDirectory, maxAge = 5000, now = Dat
     if (pending) return pending
     const started = generation
     const task = (async () => {
-      const rows = await db.prepare("SELECT COALESCE(published_path, path) AS path, published_frontmatter AS frontmatter, published_body AS body, published_revision AS revision, published_at AS publishedAt FROM content_pages WHERE state = 'published' AND published_at IS NOT NULL ORDER BY COALESCE(published_path, path)").all()
+      const [rows, announcement] = await Promise.all([
+        db.prepare("SELECT COALESCE(published_path, path) AS path, published_frontmatter AS frontmatter, published_body AS body, published_revision AS revision, published_at AS publishedAt FROM content_pages WHERE state = 'published' AND published_at IS NOT NULL ORDER BY COALESCE(published_path, path)").all(),
+        readAnnouncement?.(db),
+      ])
       let pages = rows.results || []
       if (!pages.length && pagesDirectory) {
         const count = await db.prepare('SELECT COUNT(*) AS count FROM content_pages WHERE published_at IS NOT NULL').first()
@@ -95,7 +98,7 @@ export function createSiteContent({ db, pagesDirectory, maxAge = 5000, now = Dat
       const catalog = [...byPath.values()].map(page => ({ path: page.path, meta: page.meta,
         title: page.meta.title || page.body.match(/^#\s+(.+)$/m)?.[1] || '',
         excerpt: contentExcerpt(page.body), publishedAt: page.publishedAt || null }))
-      const snapshot = { version, catalog, byPath, expires: now() + maxAge }
+      const snapshot = { version, catalog, byPath, announcement, expires: now() + maxAge }
       if (started === generation) {
         if (current?.version !== version) documents.clear()
         else snapshot.searchItems = current.searchItems
@@ -123,7 +126,7 @@ export function createSiteContent({ db, pagesDirectory, maxAge = 5000, now = Dat
       }
       page = { path: source.path, meta: source.meta, document: await document }
     }
-    return { version: snapshot.version, path: route || String(input), catalog: snapshot.catalog, page }
+    return { version: snapshot.version, path: route || String(input), catalog: snapshot.catalog, page, announcement: snapshot.announcement }
   }
 
   async function forRoute(input) {

@@ -1,6 +1,7 @@
 import { computed, inject, shallowRef, type InjectionKey } from 'vue'
 import type { ResourceItem } from '@/types/resource'
 import type { SearchIndexItem } from '@/types/search'
+import type { SiteAnnouncementConfig } from '@/api/siteAnnouncement'
 
 export interface ContentNode {
   tag: string
@@ -11,6 +12,7 @@ export interface SiteContent {
   version: string
   path: string
   embedded?: boolean
+  announcement?: SiteAnnouncementConfig
   resources?: ResourceItem[]
   home?: {
     modpackCount: number
