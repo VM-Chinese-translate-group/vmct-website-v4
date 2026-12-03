@@ -1,14 +1,9 @@
 import type { AvailableLocales } from '@/plugins/i18n'
 
-export interface AnnouncementMessage {
-  body: string
-  action: string
-  link: string
-}
-
 export interface SiteAnnouncementConfig {
   enabled: boolean
-  messages: Record<AvailableLocales, AnnouncementMessage>
+  link: string
+  messages: Record<AvailableLocales, { body: string }>
 }
 
 export async function getSiteAnnouncement(signal: AbortSignal): Promise<SiteAnnouncementConfig> {

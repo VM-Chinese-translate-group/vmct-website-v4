@@ -8,7 +8,7 @@
       'is-doc-surface [.site-announcement&]:[background:var(--bg-alt)]': isDocSurface,
       'is-plain-surface [.site-announcement&]:[background:var(--bg-white)]': isPlainSurface,
     }"
-    :aria-label="labels[language]"
+    :aria-label="t('siteAnnouncement.label')"
   >
     <div
       class="site-announcement-inner flex items-center gap-3 box-border w-[min(1440px,_100%)] min-h-[44px] m-[0_auto] p-[7px_12px] [border:1px_solid_rgba(39,_112,_56,_0.12)] rounded-lg [background:rgba(255,_255,_255,_0.5)] text-[#277038] [.site-announcement.is-home_&]:w-[min(1320px,_calc(100%_-_40px))] dark:[background:rgba(24,_30,_34,_0.78)] dark:text-[#89e8bd] max-[720px]:grid max-[720px]:grid-cols-[auto_minmax(0,_1fr)_auto] max-[720px]:items-center max-[720px]:w-[calc(100%_-_20px)] max-[720px]:min-h-[52px] max-[720px]:gap-2 max-[720px]:p-[7px_9px]"
@@ -32,7 +32,7 @@
             : { href: announcement.link }
         "
       >
-        <span>{{ announcement.action }}</span>
+        <span>{{ t('siteAnnouncement.action') }}</span>
       </component>
     </div>
   </section>
@@ -48,20 +48,15 @@ import { Icon } from '@/icons'
 import type { AvailableLocales } from '@/plugins/i18n'
 
 const route = useRoute()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const { state } = useSiteContent()
 const config = shallowRef(state.value.announcement)
-const labels = {
-  'zh-CN': '站点公告',
-  'zh-TW': '站點公告',
-  'en-US': 'Site announcement',
-}
-const language = computed(() =>
-  locale.value in labels ? (locale.value as AvailableLocales) : 'zh-CN',
-)
-const announcement = computed(() =>
-  config.value?.enabled ? config.value.messages[language.value] : undefined,
-)
+const announcement = computed(() => {
+  if (!config.value?.enabled) return
+  const message =
+    config.value.messages[locale.value as AvailableLocales] ?? config.value.messages['zh-CN']
+  return { body: message.body, link: config.value.link }
+})
 
 let refreshTimer: number | undefined
 let refreshRequest: AbortController | undefined

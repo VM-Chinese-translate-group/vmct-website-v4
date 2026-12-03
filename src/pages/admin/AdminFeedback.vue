@@ -1,13 +1,19 @@
 <template>
-  <section
-    class="grid gap-4 rounded-2xl border border-[var(--switcher-border)] bg-[var(--bg-soft)] p-4 max-sm:p-3"
-  >
+  <section class="grid gap-4">
     <template v-if="itemId">
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="cms-button" @click="openItem('')">返回征集列表</button>
+        <button type="button" class="cms-button" :disabled="busy" @click="openItem('')">
+          返回征集列表
+        </button>
         <h2 class="m-0 break-all text-lg">{{ item?.display_name || '征集项目' }}</h2>
         <span v-if="item" class="text-sm text-[var(--text-2)]">{{ item.vote_count }} 票</span>
-        <button v-if="item" type="button" class="cms-button" @click="openEditor(item, 'items')">
+        <button
+          v-if="item"
+          type="button"
+          class="cms-button"
+          :disabled="busy"
+          @click="openEditor(item, 'items')"
+        >
           编辑项目
         </button>
       </div>
@@ -18,6 +24,7 @@
           :key="key"
           type="button"
           class="cms-button"
+          :disabled="busy"
           :aria-pressed="section === key"
           :class="{ 'border-[var(--info-1)]! text-[var(--info-1)]!': section === key }"
           @click="selectSection(key)"
@@ -26,48 +33,100 @@
         </button>
       </div>
     </template>
-    <form v-else class="flex flex-wrap items-end gap-2" @submit.prevent="search">
-      <label class="cms-label min-w-48 flex-1">
-        搜索项目
-        <input
-          v-model="searchText"
-          class="cms-field"
-          maxlength="120"
-          placeholder="名称、别名或 ID"
-        />
-      </label>
-      <label class="cms-label">
-        状态
-        <select v-model="searchStatus" class="cms-field">
-          <option value="">{{ $t('translationFeedback.allTypes') }}</option>
-          <option v-for="(label, key) in statuses" :key="key" :value="key">{{ label }}</option>
-        </select>
-      </label>
-      <button type="submit" class="cms-button">{{ $t('DownloadCards.filters') }}</button>
-    </form>
-
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="m-0 text-lg">{{ activeTable.label }}</h2>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="cms-button" :disabled="loading" @click="reload()">
-          {{ $t('translationFeedback.refresh') }}
-        </button>
-        <button
-          type="button"
-          class="cms-primary-button"
-          :disabled="Boolean(itemId && !item)"
-          @click="openEditor()"
-        >
-          新增{{ activeTable.singular }}
-        </button>
+    <div
+      class="grid gap-4 rounded-xl border border-[var(--switcher-border)] bg-[var(--bg-soft)] p-4 max-sm:p-3"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 ref="listHeading" class="m-0 scroll-mt-24 text-lg">{{ activeTable.label }}</h2>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="cms-button" :disabled="loading || busy" @click="reload()">
+            {{ $t('translationFeedback.refresh') }}
+          </button>
+          <button
+            type="button"
+            class="cms-primary-button"
+            :disabled="busy || Boolean(itemId && !item)"
+            @click="openEditor()"
+          >
+            新增{{ activeTable.singular }}
+          </button>
+        </div>
       </div>
+      <form v-if="!itemId" @submit.prevent="search">
+        <fieldset :disabled="busy" class="m-0 flex min-w-0 flex-wrap items-end gap-2 border-0 p-0">
+          <label class="cms-label min-w-0 flex-[1_1_15rem]">
+            搜索项目
+            <input
+              v-model="searchText"
+              class="cms-field"
+              type="search"
+              maxlength="120"
+              placeholder="名称、别名或 ID"
+            />
+          </label>
+          <div class="cms-label min-w-36">
+            <span>状态</span>
+            <SelectMenu
+              v-model="searchStatus"
+              ariaLabel="筛选状态"
+              :options="filterStatusOptions"
+              variant="flat"
+              style="--select-width: 100%; --select-menu-min-width: 100%"
+            />
+          </div>
+          <button type="submit" class="cms-button">{{ $t('DownloadCards.filters') }}</button>
+        </fieldset>
+      </form>
     </div>
     <p v-if="notice" class="m-0 text-sm" role="status">{{ notice }}</p>
     <p v-if="error" class="m-0 text-sm text-[var(--warning-1)]" role="alert">{{ error }}</p>
     <p v-if="loading" class="m-0 text-sm" role="status">
       {{ itemId ? '正在加载…' : $t('translationFeedback.loading') }}
     </p>
-    <div v-if="rows.length" class="overflow-x-auto" :aria-busy="loading">
+    <div
+      v-if="section === 'items' && rows.length"
+      class="feedback-project-list rounded-xl border border-[var(--switcher-border)] bg-[var(--bg-soft)]"
+      :aria-busy="loading"
+    >
+      <div
+        class="hidden grid-cols-[var(--project-columns)] items-center gap-4 rounded-t-xl border-b border-[var(--switcher-border)] bg-[var(--bg-alt)] px-4 py-2.5 text-sm font-700 text-[var(--text-2)] lg:grid"
+        aria-hidden="true"
+      >
+        <span
+          v-for="column in itemTable.columns"
+          :key="column.key"
+          :class="{ 'text-center': column.key === 'vote_count' }"
+        >
+          {{ column.label }}
+        </span>
+        <span class="text-right">操作</span>
+      </div>
+      <ul class="m-0 list-none p-0" role="list">
+        <AdminFeedbackProjectRow
+          v-for="row in rows"
+          :key="String(row.id)"
+          :row="row"
+          :draft="projectDrafts.get(String(row.id))"
+          :categories="categoryOptions"
+          :statuses="statusOptions"
+          :subtypes="localizedSubtypes"
+          :platforms="platformOptions"
+          :disabled="busy || loading"
+          :saving="savingProject === row.id"
+          :error="projectErrors.get(String(row.id))"
+          @update="updateProject(row, $event)"
+          @save="saveProject(row, 'PUT')"
+          @reset="resetProject(String(row.id))"
+          @records="openItem(String(row.id))"
+          @remove="removeProject(row)"
+        />
+      </ul>
+    </div>
+    <div
+      v-else-if="rows.length"
+      class="overflow-x-auto rounded-xl border border-[var(--switcher-border)] bg-[var(--bg-soft)]"
+      :aria-busy="loading"
+    >
       <table class="w-full border-collapse text-left text-sm">
         <thead>
           <tr class="border-b border-[var(--switcher-border)]">
@@ -97,14 +156,6 @@
             </td>
             <td class="px-3 py-2">
               <div class="flex gap-1.5 whitespace-nowrap">
-                <button
-                  v-if="!itemId"
-                  type="button"
-                  class="cms-button"
-                  @click="openItem(String(row.id))"
-                >
-                  关联记录
-                </button>
                 <button type="button" class="cms-button" @click="openEditor(row)">编辑</button>
               </div>
             </td>
@@ -112,26 +163,18 @@
         </tbody>
       </table>
     </div>
-    <p v-else-if="!loading && !error" class="m-0 text-sm text-[var(--text-2)]">暂无记录。</p>
-    <nav class="flex flex-wrap items-center gap-2" aria-label="征集管理分页">
-      <button
-        type="button"
-        class="cms-button"
-        :disabled="loading || page === 1"
-        @click="goToPage(page - 1)"
-      >
-        {{ $t('translationFeedback.previousPage') }}
-      </button>
-      <span class="text-sm">{{ $t('translationFeedback.page', { page }) }}</span>
-      <button
-        type="button"
-        class="cms-button"
-        :disabled="loading || !hasMore"
-        @click="goToPage(page + 1)"
-      >
-        {{ $t('translationFeedback.nextPage') }}
-      </button>
-    </nav>
+    <p
+      v-else-if="!loading && !error"
+      class="m-0 rounded-xl bg-[var(--bg-soft)] p-6 text-center text-sm text-[var(--text-2)]"
+    >
+      暂无记录。
+    </p>
+    <FeedbackPagination
+      :current-page="page"
+      :page-count="pageCount"
+      :disabled="loading || busy"
+      @change="goToPage"
+    />
   </section>
 
   <BaseDialog
@@ -167,22 +210,21 @@
             </label>
           </div>
         </fieldset>
+        <div v-else-if="field.options" class="cms-label">
+          <span>{{ field.label }}</span>
+          <SelectMenu
+            :ariaLabel="field.label"
+            :model-value="form[field.key] ?? ''"
+            :options="field.options"
+            variant="flat"
+            style="--select-width: 100%"
+            @update:model-value="updateEditorOption(field.key, $event)"
+          />
+        </div>
         <label v-else class="cms-label">
           {{ field.label }}
-          <select
-            v-if="field.options"
-            v-model="form[field.key]"
-            class="cms-field"
-            :required="field.required"
-            @change="field.key === 'category' && (selectedSubtypes = [])"
-          >
-            <option v-if="!field.required" value="">无</option>
-            <option v-for="option in field.options" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
           <textarea
-            v-else-if="field.key === 'note'"
+            v-if="field.key === 'note'"
             v-model="form[field.key]"
             class="cms-field"
             :maxlength="field.maxlength"
@@ -221,9 +263,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/BaseDialog.vue'
+import FeedbackPagination from '@/components/FeedbackPagination.vue'
+import SelectMenu from '@/components/SelectMenu.vue'
+import AdminFeedbackProjectRow from './AdminFeedbackProjectRow.vue'
 import {
   changeAdminFeedback,
   getAdminFeedbackItem,
@@ -257,9 +302,29 @@ const subtypeOptions: Record<string, string[]> = {
   other: ['other'],
 }
 const results = { created: '创建项目', merged: '合并到已有项目' }
-const platforms = ['CurseForge', 'Modrinth', 'Planet Minecraft', 'Minecraft Maps', 'MapVerse']
+const platformOptions = [
+  { value: '', label: '无' },
+  ...['CurseForge', 'Modrinth', 'Planet Minecraft', 'Minecraft Maps', 'MapVerse'].map((value) => ({
+    value,
+    label: value,
+  })),
+]
 const options = (values: Record<string, string>) =>
   Object.entries(values).map(([value, label]) => ({ value, label }))
+const categoryOptions = computed(() => options(categories.value))
+const statusOptions = computed(() => options(statuses.value))
+const filterStatusOptions = computed(() => [
+  { value: '', label: t('translationFeedback.allTypes') },
+  ...statusOptions.value,
+])
+const localizedSubtypes = computed(() =>
+  Object.fromEntries(
+    Object.entries(subtypeOptions).map(([category, types]) => [
+      category,
+      types.map((value) => ({ value, label: subtypeLabel(category, value) })),
+    ]),
+  ),
+)
 const optionFlag = (yes: string, no: string) => [
   { value: 1, label: yes },
   { value: 0, label: no },
@@ -267,7 +332,7 @@ const optionFlag = (yes: string, no: string) => [
 const categoryField = computed(() => ({
   key: 'category',
   label: t('translationFeedback.categoryLabel'),
-  options: options(categories.value),
+  options: categoryOptions.value,
   required: true,
 }))
 const subtypeField = computed(() => ({
@@ -295,12 +360,12 @@ const itemTable = computed<Table>(() => ({
     { key: 'display_name', label: '项目名称', required: true, maxlength: 120 },
     categoryField.value,
     subtypeField.value,
-    { key: 'status', label: '状态', options: options(statuses.value), required: true },
+    { key: 'status', label: '状态', options: statusOptions.value, required: true },
     { key: 'cover_url', label: '封面地址', type: 'url', maxlength: 2048 },
     {
       key: 'cover_platform',
       label: '封面平台',
-      options: platforms.map((value) => ({ value, label: value })),
+      options: platformOptions,
     },
   ],
 }))
@@ -377,11 +442,16 @@ const activeTable = computed(() =>
   section.value === 'items' ? itemTable.value : collections.value[section.value],
 )
 const rows = ref<FeedbackAdminRow[]>([])
+const listHeading = ref<HTMLElement>()
 const page = ref(1)
 const itemPage = ref(1)
-const hasMore = ref(false)
+const pageCount = ref(0)
 const loading = ref(false)
 const saving = ref(false)
+const savingProject = ref('')
+const busy = computed(() => saving.value || Boolean(savingProject.value))
+const projectDrafts = reactive(new Map<string, FeedbackAdminRow>())
+const projectErrors = reactive(new Map<string, string>())
 const error = ref('')
 const notice = ref('')
 const searchText = ref('')
@@ -429,7 +499,6 @@ async function reload(clear = false) {
   params.set('page', String(page.value))
   if (clear) {
     rows.value = []
-    hasMore.value = false
     notice.value = ''
   }
   error.value = ''
@@ -440,8 +509,14 @@ async function reload(clear = false) {
       id ? getAdminFeedbackItem(id) : null,
     ])
     if (current !== requestId) return
+    pageCount.value = listing.totalPages
+    const lastPage = Math.max(1, listing.totalPages)
+    if (page.value > lastPage) {
+      page.value = lastPage
+      await reload()
+      return
+    }
     rows.value = listing.rows
-    hasMore.value = listing.hasMore
     item.value = detail?.item
   } catch (cause) {
     if (current === requestId) error.value = message(cause)
@@ -451,12 +526,19 @@ async function reload(clear = false) {
 }
 
 function search() {
+  if (busy.value) return
   filters = new URLSearchParams({ q: searchText.value, status: searchStatus.value })
-  goToPage(1)
+  page.value = 1
+  pageCount.value = 0
+  void reload(true)
 }
 
 function goToPage(nextPage: number) {
+  if (loading.value || busy.value || nextPage === page.value) return
   page.value = nextPage
+  if (listHeading.value && listHeading.value.getBoundingClientRect().top < 96) {
+    listHeading.value.scrollIntoView({ block: 'start' })
+  }
   void reload(true)
 }
 
@@ -465,17 +547,85 @@ function openItem(id: string) {
   itemId.value = id
   item.value = undefined
   section.value = id ? 'sources' : 'items'
-  goToPage(id ? 1 : itemPage.value)
+  page.value = id ? 1 : itemPage.value
+  pageCount.value = 0
+  void reload(true)
 }
 
 function selectSection(collection: FeedbackAdminCollection) {
   if (section.value === collection) return
   section.value = collection
-  goToPage(1)
+  page.value = 1
+  pageCount.value = 0
+  void reload(true)
+}
+
+function updateProject(row: FeedbackAdminRow, changes: FeedbackAdminRow) {
+  const id = String(row.id)
+  const draft = { ...projectDrafts.get(id) }
+  for (const [key, value] of Object.entries(changes)) {
+    const original = key === 'subtypes' ? row.subtypes || row.subtype || '' : (row[key] ?? '')
+    if (value === original) delete draft[key]
+    else draft[key] = value
+  }
+  projectErrors.delete(id)
+  if (Object.keys(draft).length) projectDrafts.set(id, draft)
+  else projectDrafts.delete(id)
+}
+
+function resetProject(id: string) {
+  projectDrafts.delete(id)
+  projectErrors.delete(id)
+}
+
+async function saveProject(row: FeedbackAdminRow, method: 'PUT' | 'DELETE') {
+  const id = String(row.id)
+  const draft = projectDrafts.get(id)
+  if (busy.value || loading.value || (method === 'PUT' && !draft)) return
+  const values: FeedbackAdminRow = {
+    ...row,
+    subtypes: row.subtypes || row.subtype || '',
+    ...draft,
+  }
+  const fields = Object.fromEntries(
+    itemTable.value.fields.map(({ key }) => [
+      key,
+      typeof values[key] === 'string' ? values[key].trim() : values[key],
+    ]),
+  )
+  savingProject.value = id
+  projectErrors.delete(id)
+  notice.value = ''
+  try {
+    await changeAdminFeedback(
+      method,
+      id,
+      undefined,
+      undefined,
+      method === 'PUT' ? fields : undefined,
+    )
+    if (method === 'PUT') Object.assign(row, fields)
+    else rows.value = rows.value.filter((entry) => entry !== row)
+    resetProject(id)
+    await reload()
+    notice.value = method === 'DELETE' ? '项目已删除。' : '项目已保存。'
+  } catch (cause) {
+    projectErrors.set(id, message(cause))
+  } finally {
+    savingProject.value = ''
+  }
+}
+
+function removeProject(row: FeedbackAdminRow) {
+  if (window.confirm(`删除「${row.display_name}」及其全部来源、别名、提交和投票记录？`)) {
+    void saveProject(row, 'DELETE')
+  }
 }
 
 function openEditor(row?: FeedbackAdminRow, target = section.value) {
   const table = target === 'items' ? itemTable.value : collections.value[target]
+  const draft = target === 'items' && row ? projectDrafts.get(String(row.id)) : undefined
+  const values = row ? { ...row, ...draft } : undefined
   const defaults: FeedbackAdminRow = {
     category: item.value?.category || 'modpack',
     status: 'candidate',
@@ -486,13 +636,14 @@ function openEditor(row?: FeedbackAdminRow, target = section.value) {
   form.value = Object.fromEntries(
     table.fields.map((field) => [
       field.key,
-      row ? (row[field.key] ?? '') : (defaults[field.key] ?? ''),
+      values ? (values[field.key] ?? '') : (defaults[field.key] ?? ''),
     ]),
   )
   selectedSubtypes.value = String(
-    row?.subtypes ||
-      row?.subtype ||
-      (target === 'submissions' ? item.value?.subtypes || item.value?.subtype || '' : ''),
+    draft?.subtypes ??
+      (row?.subtypes ||
+        row?.subtype ||
+        (target === 'submissions' ? item.value?.subtypes || item.value?.subtype || '' : '')),
   )
     .split(',')
     .filter(Boolean)
@@ -506,7 +657,7 @@ function message(cause: unknown) {
 
 async function persist(method: 'POST' | 'PUT' | 'DELETE') {
   const edit = editing.value
-  if (!edit || saving.value) return
+  if (!edit || busy.value) return
   const collection = edit.section === 'items' ? undefined : edit.section
   const key = edit.row ? String(edit.row[editTable.value.key]) : undefined
   saving.value = true
@@ -523,11 +674,11 @@ async function persist(method: 'POST' | 'PUT' | 'DELETE') {
       collection ? key : undefined,
       values,
     )
+    if (key && !collection) resetProject(key)
     editing.value = null
     if (method === 'DELETE' && !collection && itemId.value) {
       openItem('')
     } else {
-      if (method === 'DELETE' && rows.value.length === 1 && page.value > 1) page.value--
       if (method === 'POST') page.value = 1
       await reload()
     }
@@ -539,7 +690,22 @@ async function persist(method: 'POST' | 'PUT' | 'DELETE') {
   }
 }
 
+function updateEditorOption(key: string, value: string | number) {
+  if (key === 'category' && form.value[key] !== value) selectedSubtypes.value = []
+  form.value[key] = value
+}
+
 function save() {
+  const missing = editTable.value.fields.find(
+    (field) =>
+      field.required &&
+      field.options &&
+      !field.options.some((option) => option.value === form.value[field.key]),
+  )
+  if (missing) {
+    editError.value = `请选择${missing.label}。`
+    return
+  }
   void persist(editing.value?.row ? 'PUT' : 'POST')
 }
 
@@ -556,3 +722,10 @@ onBeforeUnmount(() => {
   requestId++
 })
 </script>
+
+<style scoped>
+.feedback-project-list {
+  --project-columns: minmax(0, 2fr) minmax(6rem, 0.8fr) minmax(8rem, 1.2fr) minmax(6.5rem, 0.8fr)
+    3rem 9.25rem;
+}
+</style>

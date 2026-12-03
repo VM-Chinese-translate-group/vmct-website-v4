@@ -149,8 +149,18 @@ function pageOffset(params) {
   return (page - 1) * PAGE_SIZE
 }
 
-function pageResponse(rows) {
-  return json({ rows: rows.results.slice(0, PAGE_SIZE), hasMore: rows.results.length > PAGE_SIZE })
+async function listPage(db, params, from, order, bindings) {
+  const offset = pageOffset(params)
+  const [listing, count] = await db.batch([
+    db.prepare(`SELECT * FROM ${from} ORDER BY ${order} LIMIT ? OFFSET ?`)
+      .bind(...bindings, PAGE_SIZE + 1, offset),
+    db.prepare(`SELECT COUNT(*) AS total FROM ${from}`).bind(...bindings),
+  ])
+  return json({
+    rows: listing.results.slice(0, PAGE_SIZE),
+    hasMore: listing.results.length > PAGE_SIZE,
+    totalPages: Math.ceil(Number(count.results[0].total) / PAGE_SIZE),
+  })
 }
 
 async function listItems(db, params) {
@@ -171,9 +181,7 @@ async function listItems(db, params) {
     bindings.push(status)
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
-  return pageResponse(await db.prepare(`SELECT * FROM feedback_items ${where}
-    ORDER BY created_at DESC, id LIMIT ? OFFSET ?`)
-    .bind(...bindings, PAGE_SIZE + 1, pageOffset(params)).all())
+  return listPage(db, params, `feedback_items ${where}`, 'created_at DESC, id', bindings)
 }
 
 function mutation(db, method, table, values, where, keys) {
@@ -224,8 +232,7 @@ async function handleCollection(db, request, id, kind, params) {
   const { method } = request
   if (!await db.prepare('SELECT id FROM feedback_items WHERE id = ?').bind(id).first()) throw missing()
   if (method === 'GET') {
-    return pageResponse(await db.prepare(`SELECT * FROM ${table} WHERE item_id = ? ORDER BY ${order} LIMIT ? OFFSET ?`)
-      .bind(id, PAGE_SIZE + 1, pageOffset(params)).all())
+    return listPage(db, params, `${table} WHERE item_id = ?`, order, [id])
   }
   if (!['POST', 'PUT', 'DELETE'].includes(method)) throw new FeedbackError(405, '不支持此操作。')
   const body = await readBody(request)

@@ -27,6 +27,12 @@ const routes: RouteRecordRaw[] = [
         meta: { noindex: true },
       },
       {
+        path: 'admin/announcement',
+        name: 'content-admin-announcement',
+        component: ContentAdmin,
+        meta: { noindex: true },
+      },
+      {
         path: 'admin/feedback',
         name: 'content-admin-feedback',
         component: ContentAdmin,

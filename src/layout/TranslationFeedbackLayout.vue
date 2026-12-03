@@ -486,41 +486,13 @@
             </div>
           </article>
         </div>
-        <nav
-          v-if="!error && items.length && pageCount > 1"
-          class="mt-8 flex flex-wrap items-center justify-center gap-2 pt-6 lt-sm:gap-1.5"
-          :aria-label="$t('translationFeedback.pagination')"
-        >
-          <button
-            class="feedback-page-button feedback-flat-control"
-            type="button"
-            :disabled="currentPage === 1"
-            :aria-label="$t('translationFeedback.previousPage')"
-            @click="goToPage(currentPage - 1)"
-          >
-            <Icon class="size-5" icon="lucide:chevron-left" aria-hidden="true" />
-          </button>
-          <button
-            v-for="page in pageCount"
-            :key="page"
-            class="feedback-page-button feedback-flat-control"
-            type="button"
-            :aria-current="currentPage === page ? 'page' : undefined"
-            :aria-label="$t('translationFeedback.page', { page })"
-            @click="goToPage(page)"
-          >
-            {{ page }}
-          </button>
-          <button
-            class="feedback-page-button feedback-flat-control"
-            type="button"
-            :disabled="currentPage === pageCount"
-            :aria-label="$t('translationFeedback.nextPage')"
-            @click="goToPage(currentPage + 1)"
-          >
-            <Icon class="size-5" icon="lucide:chevron-right" aria-hidden="true" />
-          </button>
-        </nav>
+        <FeedbackPagination
+          v-if="!error && items.length"
+          class="mt-8 pt-6"
+          :current-page="currentPage"
+          :page-count="pageCount"
+          @change="goToPage"
+        />
       </section>
     </div>
   </main>
@@ -539,6 +511,7 @@ import {
 import SelectMenu from '@/components/SelectMenu.vue'
 import MultiSelectMenu from '@/components/MultiSelectMenu.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
+import FeedbackPagination from '@/components/FeedbackPagination.vue'
 import SuccessStatusIcon from '@/components/SuccessStatusIcon.vue'
 import type {
   FeedbackCandidate,

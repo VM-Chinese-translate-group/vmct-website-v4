@@ -1,6 +1,5 @@
 <template>
   <div class="grid gap-5">
-    <AnnouncementSettings />
     <section class="cms-panel">
       <h2 class="m-0 text-xl">内容发布</h2>
       <p class="text-sm text-[var(--text-2)]">
@@ -49,7 +48,6 @@
 </template>
 <script setup lang="ts">
 import { ref } from 'vue'
-import AnnouncementSettings from './AnnouncementSettings.vue'
 defineProps<{
   managedByEnvironment: boolean
   unifiedLogin: boolean

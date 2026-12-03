@@ -27,7 +27,7 @@ test('production SSR shares content templates, emits portal hydration anchors, a
   assert.doesNotMatch(community.head, /<title>FTB/)
 })
 
-test('banner edits are authenticated and update cached HTML and localized links at runtime', async t => {
+test('banner edits update cached HTML with a shared link and localized button labels', async t => {
   const db = new SQLiteD1(':memory:', 'database/content-cms.sql')
   t.after(() => db.close())
   const content = createSiteContent({ db, maxAge: 60000, readAnnouncement: readSiteAnnouncement })
@@ -53,38 +53,64 @@ test('banner edits are authenticated and update cached HTML and localized links 
   const home = async () => (await site.handle(new Request(origin + '/'))).text()
   assert.match(await home(), /恐镜症汉化现已发布/)
   assert.equal((await request(admin, { session: false })).status, 401)
-  assert.equal((await (await request(admin)).json()).messages['en-US'].action, 'View')
+  const defaults = await (await request(admin)).json()
+  assert.equal(defaults.link, '/map/eisoptrophobia')
+  const adminPage = await site.handle(new Request(origin + '/admin/announcement'))
+  assert.equal(adminPage.status, 200)
+  assert.match(await adminPage.text(), /正在连接内容管理/)
+
+  const legacy = {
+    enabled: true,
+    messages: {
+      'zh-CN': { body: '旧公告', action: '详情', link: '/map/eisoptrophobia' },
+      'zh-TW': { body: '舊公告', action: '', link: '' },
+      'en-US': { body: 'Old announcement', action: 'Details', link: 'https://example.test/news' },
+    },
+  }
+  await db.prepare("INSERT INTO cms_settings(setting_key, setting_value) VALUES('site_announcement', ?)")
+    .bind(JSON.stringify(legacy)).run()
+  assert.deepEqual(await (await request(admin)).json(), {
+    enabled: true,
+    link: '/map/eisoptrophobia',
+    messages: {
+      'zh-CN': { body: '旧公告' },
+      'zh-TW': { body: '舊公告' },
+      'en-US': { body: 'Old announcement' },
+    },
+  })
 
   const announcement = {
     enabled: true,
+    link: '/community#join',
     messages: {
-      'zh-CN': { body: '最新公告 $&', action: '站内查看', link: '/community#join' },
-      'zh-TW': { body: '最新消息', action: '', link: '' },
-      'en-US': { body: 'Latest news', action: 'Details', link: 'https://example.test/news' },
+      'zh-CN': { body: '最新公告 $&' },
+      'zh-TW': { body: '最新消息' },
+      'en-US': { body: 'Latest news' },
     },
   }
   assert.equal((await request(admin, { body: announcement, session: false })).status, 401)
   assert.equal((await request(admin, { body: announcement, requestOrigin: 'https://other.test' })).status, 403)
-  const invalid = structuredClone(announcement)
-  invalid.messages['en-US'].link = '//example.test/news'
+  const invalid = { ...announcement, link: '//example.test/news' }
   assert.equal((await request(admin, { body: invalid })).status, 400)
   assert.equal((await request(admin, { body: announcement })).status, 200)
 
   const html = await home()
   assert.match(html, /最新公告 \$&amp;/)
-  assert.match(html, /href="\/community#join"/)
+  assert.match(html, /href="\/community#join"[^>]*><span>查看<\/span>/)
   const state = JSON.parse(html.match(/id="vmct-content" type="application\/json">([^<]+)/)[1])
   assert.deepEqual(state.announcement, announcement)
   const english = await render('/', state, 'en-US')
   assert.match(english.appHtml, /Latest news/)
-  assert.match(english.appHtml, /href="https:\/\/example.test\/news"/)
+  assert.match(english.appHtml, /href="\/community#join"[^>]*><span>View<\/span>/)
   const traditional = await render('/', state, 'zh-TW')
   assert.match(traditional.appHtml, /最新消息/)
-  assert.doesNotMatch(traditional.appHtml, /class="site-announcement-link /)
+  assert.match(traditional.appHtml, /href="\/community#join"[^>]*><span>檢視<\/span>/)
   const publicResponse = await request('announcement', { session: false })
   assert.equal(publicResponse.headers.get('cache-control'), 'no-store')
   assert.deepEqual(await publicResponse.json(), announcement)
 
+  assert.equal((await request(admin, { body: { ...announcement, link: '' } })).status, 200)
+  assert.doesNotMatch(await home(), /class="site-announcement-link /)
   assert.equal((await request(admin, { body: { ...announcement, enabled: false } })).status, 200)
   assert.doesNotMatch(await home(), /class="site-announcement /)
 })

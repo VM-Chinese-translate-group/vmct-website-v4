@@ -70,51 +70,6 @@
   color: var(--info-1);
 }
 
-.feedback-page-button {
-  display: inline-flex;
-  box-sizing: border-box;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  height: 44px;
-  border: 1px solid var(--switcher-border);
-  border-radius: 10px;
-  padding: 0 10px;
-  background: var(--bg-white);
-  color: var(--text-2);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease;
-}
-
-.feedback-page-button:hover:not(:disabled):not([aria-current='page']) {
-  border-color: var(--info-1);
-  background: var(--info-soft);
-  color: var(--info-1);
-}
-
-.feedback-page-button[aria-current='page'] {
-  border-color: var(--btn-primary-bg);
-  background: var(--btn-primary-bg);
-  color: white;
-}
-
-.feedback-page-button:focus-visible {
-  outline: 2px solid var(--info-1);
-  outline-offset: 3px;
-}
-
-.feedback-page-button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .feedback-card:hover {
     border-color: color-mix(in srgb, var(--info-1) 45%, var(--switcher-border));
@@ -149,8 +104,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .feedback-card,
-  .feedback-page-button {
+  .feedback-card {
     transition: none;
   }
 

@@ -108,7 +108,7 @@ export function listAdminFeedback(
   id?: string,
   collection?: FeedbackAdminCollection,
 ) {
-  return request<{ rows: FeedbackAdminRow[]; hasMore: boolean }>(
+  return request<{ rows: FeedbackAdminRow[]; totalPages: number }>(
     feedbackPath(id, collection) + '?' + params,
   )
 }

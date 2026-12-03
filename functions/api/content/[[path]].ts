@@ -176,30 +176,40 @@ async function saveSetting(db: any, key: string, value: string) {
 const ANNOUNCEMENT_KEY = 'site_announcement'
 const defaultAnnouncement = {
   enabled: true,
+  link: '/map/eisoptrophobia',
   messages: {
     'zh-CN': {
       body: '11月最新成果！恐镜症汉化现已发布！',
-      action: '查看',
-      link: '/map/eisoptrophobia',
     },
     'zh-TW': {
       body: '11月最新成果！恐镜症漢化現已釋出！',
-      action: '檢視',
-      link: '/map/eisoptrophobia',
     },
     'en-US': {
       body: 'Latest November release: Eisoptrophobia localization is now available!',
-      action: 'View',
-      link: '/map/eisoptrophobia',
     },
   },
 }
+type AnnouncementLocale = keyof typeof defaultAnnouncement.messages
+const announcementLocales = Object.keys(defaultAnnouncement.messages) as AnnouncementLocale[]
 
-export async function readSiteAnnouncement(db: any) {
+export async function readSiteAnnouncement(db: any): Promise<typeof defaultAnnouncement> {
   const stored = await setting(db, ANNOUNCEMENT_KEY)
-  return stored === undefined
-    ? defaultAnnouncement
-    : (JSON.parse(stored) as typeof defaultAnnouncement)
+  if (stored === undefined) return defaultAnnouncement
+
+  const saved = JSON.parse(stored) as {
+    enabled: boolean
+    link?: string
+    messages: Record<AnnouncementLocale, { body: string; link?: string }>
+  }
+  const messages = {} as typeof defaultAnnouncement.messages
+  for (const locale of announcementLocales) {
+    messages[locale] = { body: saved.messages[locale].body }
+  }
+  const link =
+    saved.link ??
+    announcementLocales.map((locale) => saved.messages[locale].link).find(Boolean) ??
+    ''
+  return { enabled: saved.enabled, link, messages }
 }
 
 function validAnnouncementLink(link: string) {
@@ -218,27 +228,20 @@ async function saveSiteAnnouncement(context: { request: Request; env: Env }) {
   requireSameOrigin(context.request)
   const input = await readJson(context.request)
   if (typeof input?.enabled !== 'boolean') throw new ApiError(400, '请选择是否显示公告')
+  const link = typeof input.link === 'string' ? input.link.trim() : null
+  if (link === null || link.length > 2048 || (link && !validAnnouncementLink(link)))
+    throw new ApiError(400, '链接须为以 / 开头的站内路径或完整的 HTTP(S) 网址')
   const messages = {} as typeof defaultAnnouncement.messages
-  for (const locale of Object.keys(defaultAnnouncement.messages) as (keyof typeof messages)[]) {
+  for (const locale of announcementLocales) {
     const message = input.messages?.[locale]
-    if (
-      typeof message?.body !== 'string' ||
-      typeof message.action !== 'string' ||
-      typeof message.link !== 'string'
-    )
+    if (typeof message?.body !== 'string')
       throw new ApiError(400, `${locale} 的公告配置不完整`)
     const body = message.body.trim()
-    const action = message.action.trim()
-    const link = message.link.trim()
     if ((input.enabled && !body) || body.length > 300)
       throw new ApiError(400, `${locale} 的公告正文须为 1–300 字`)
-    if ((link && !action) || action.length > 40)
-      throw new ApiError(400, `${locale} 的跳转按钮文字须为 1–40 字`)
-    if (link.length > 2048 || (link && !validAnnouncementLink(link)))
-      throw new ApiError(400, `${locale} 的链接须为以 / 开头的站内路径或完整的 HTTP(S) 网址`)
-    messages[locale] = { body, action, link }
+    messages[locale] = { body }
   }
-  const announcement = { enabled: input.enabled, messages }
+  const announcement = { enabled: input.enabled, link, messages }
   await saveSetting(context.env.CONTENT_DB, ANNOUNCEMENT_KEY, JSON.stringify(announcement))
   context.env.CONTENT_CHANGED?.()
   return json(announcement)

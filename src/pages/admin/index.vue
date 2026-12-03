@@ -30,14 +30,10 @@
         <div>
           <p class="mb-1 text-xs font-800 tracking-[0.14em] text-[var(--info-1)]">CONTENT CMS</p>
           <h1 class="m-0 text-3xl leading-tight max-sm:text-2xl">
-            {{ isSettingsPage ? '后台设置' : isFeedbackPage ? '汉化征集管理' : '内容工作台' }}
+            {{ sectionTitle }}
           </h1>
-          <p v-if="!isFeedbackPage" class="mb-0 mt-1 text-sm text-[var(--text-2)]">
-            {{
-              isSettingsPage
-                ? '管理横幅公告、内容发布与登录安全。'
-                : '草稿自动保存，可在左侧选择多个更改后统一发布。'
-            }}
+          <p v-if="sectionDescription" class="mb-0 mt-1 text-sm text-[var(--text-2)]">
+            {{ sectionDescription }}
           </p>
         </div>
         <div
@@ -67,6 +63,7 @@
       />
 
       <AdminFeedback v-else-if="isFeedbackPage" />
+      <AdminAnnouncement v-else-if="isAnnouncementPage" />
 
       <div
         v-else
@@ -294,6 +291,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@/icons'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import {
   archiveContentPage,
   changeContentAdminPassword,
@@ -309,6 +307,7 @@ import {
   setupContentAdmin,
 } from '@/api/contentAdmin'
 import AdminLogin from './AdminLogin.vue'
+import AdminAnnouncement from './AdminAnnouncement.vue'
 import AdminFeedback from './AdminFeedback.vue'
 import AdminSettings from './AdminSettings.vue'
 import ContentLibrary from './ContentLibrary.vue'
@@ -324,6 +323,7 @@ import { useContentEditor } from './useContentEditor'
 
 const route = useRoute(),
   router = useRouter()
+const { t } = useI18n()
 const loggedIn = ref(false),
   authChecked = ref(false),
   needsSetup = ref(false),
@@ -347,11 +347,26 @@ const tabs = [
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 const isSettingsPage = computed(() => route.name === 'content-admin-settings')
 const isFeedbackPage = computed(() => route.name === 'content-admin-feedback')
-const adminSections = [
+const isAnnouncementPage = computed(() => route.name === 'content-admin-announcement')
+const isWorkbench = computed(() => route.name === 'content-admin')
+const sectionTitle = computed(() => {
+  if (isAnnouncementPage.value) return t('siteAnnouncement.admin.title')
+  if (isSettingsPage.value) return '后台设置'
+  if (isFeedbackPage.value) return '汉化征集管理'
+  return '内容工作台'
+})
+const sectionDescription = computed(() => {
+  if (isAnnouncementPage.value) return t('siteAnnouncement.admin.description')
+  if (isSettingsPage.value) return '管理内容发布与登录安全。'
+  if (isWorkbench.value) return '草稿自动保存，可在左侧选择多个更改后统一发布。'
+  return ''
+})
+const adminSections = computed(() => [
   { path: '/admin', label: '内容工作台' },
   { path: '/admin/feedback', label: '汉化征集' },
+  { path: '/admin/announcement', label: t('siteAnnouncement.admin.title') },
   { path: '/admin/settings', label: '后台设置' },
-]
+])
 const show = (message: string, kind: 'success' | 'error' = 'success') => {
   notice.value = message
   noticeKind.value = kind
@@ -591,7 +606,7 @@ async function restoreRevision(revision: number) {
   }
 }
 async function openSection(path: string) {
-  if (!isSettingsPage.value && !isFeedbackPage.value && !(await editor.leaveCurrent())) return
+  if (isWorkbench.value && !(await editor.leaveCurrent())) return
   await router.push({
     path,
     query: embedded ? { embedded: '1' } : {},
@@ -606,12 +621,7 @@ async function logout() {
   await router.push({ path: '/admin', query: embedded ? { embedded: '1' } : {} })
 }
 const keydown = (event: KeyboardEvent) => {
-  if (
-    !isSettingsPage.value &&
-    !isFeedbackPage.value &&
-    (event.ctrlKey || event.metaKey) &&
-    event.key.toLowerCase() === 's'
-  ) {
+  if (isWorkbench.value && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault()
     void editor.saveNow()
   }

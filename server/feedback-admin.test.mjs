@@ -51,7 +51,7 @@ test('feedback admin gates all tables behind CMS sessions and checks write origi
   assert.equal((await admin('', 'POST', project, { requestOrigin: 'https://other.test' })).status, 403)
   assert.equal((await admin('', 'POST', { ...project, subtypes: 'technology' })).status, 400)
   assert.equal((await admin('', 'POST', { ...project, cover_url: 'javascript:alert(1)' })).status, 400)
-  assert.deepEqual((await admin('')).data, { rows: [], hasMore: false })
+  assert.deepEqual((await admin('')).data, { rows: [], hasMore: false, totalPages: 0 })
 })
 
 test('feedback admin edits all collections, keeps derived data current and cascades project deletion', async t => {
@@ -71,6 +71,7 @@ test('feedback admin edits all collections, keeps derived data current and casca
   assert.equal((await admin(sources, 'PUT', { key: oldUrl, url: newUrl, is_primary: 1 })).status, 200)
   assert.equal((await admin(sources, 'POST', { url: secondaryUrl, is_primary: 1 })).status, 201)
   const { rows: sourceRows } = (await admin(sources)).data
+  assert.equal((await admin(sources)).data.totalPages, 1)
   assert.deepEqual(sourceRows.map(row => [row.url, row.is_primary]), [[secondaryUrl, 1], [newUrl, 0]])
   assert.equal((await admin(sources, 'POST', { url: newUrl, is_primary: 1 })).status, 409)
   assert.equal((await admin(sources)).data.rows[0].is_primary, 1)
@@ -118,4 +119,25 @@ test('feedback admin edits all collections, keeps derived data current and casca
   for (const table of ['items', 'sources', 'aliases', 'submissions', 'votes']) {
     assert.equal((await db.prepare(`SELECT COUNT(*) AS total FROM feedback_${table}`).first()).total, 0)
   }
+})
+
+test('feedback pagination counts matching projects even for out-of-range requests', async t => {
+  const { admin } = await fixture(t)
+  for (let index = 0; index < 21; index++) {
+    const created = await admin('', 'POST', { ...project, display_name: `Project ${index}` })
+    assert.equal(created.status, 201)
+  }
+  const first = (await admin('?page=1&status=planned')).data
+  assert.equal(first.totalPages, 2)
+  assert.equal(first.rows.length, 20)
+  assert.equal(first.hasMore, true)
+  const second = (await admin('?page=2&status=planned')).data
+  assert.equal(second.totalPages, 2)
+  assert.equal(second.rows.length, 1)
+  assert.equal(second.hasMore, false)
+  assert.deepEqual((await admin('?page=3&status=planned')).data, {
+    rows: [], hasMore: false, totalPages: 2,
+  })
+  assert.equal((await admin('?q=Project+20')).data.totalPages, 1)
+  assert.equal((await admin('?status=hidden')).data.totalPages, 0)
 })
