@@ -192,14 +192,62 @@ const defaultAnnouncement = {
 type AnnouncementLocale = keyof typeof defaultAnnouncement.messages
 const announcementLocales = Object.keys(defaultAnnouncement.messages) as AnnouncementLocale[]
 
-export async function readSiteAnnouncement(db: any): Promise<typeof defaultAnnouncement> {
+interface EntryAnnouncement {
+  enabled: boolean
+  version: string
+  locales: AnnouncementLocale[]
+  title: string
+  body: string
+  buttons: { text: string; link: string }[]
+}
+
+// Keep the previous popup ID so existing dismissal records still apply.
+const defaultPopup: EntryAnnouncement = {
+  enabled: true,
+  version: 'official-account',
+  locales: ['zh-CN'],
+  title: 'VM汉化组官方新账号启用说明',
+  body: `**重要公告！请关注我们的新B站号！！**
+
+因组内人员变动与业务调整需要，受限于此前账号所有人与实际管理人员不同，各类业务开展繁琐，现统一更换为本独立账号进行运营。
+
+关于账号交接及近期的各项安排，说明如下：
+
+### 1. 账号唯一性与旧号状态
+
+即日起，新的@VM汉化组是我们Bilibili的唯一官方发布渠道。原B站账号已彻底停更，且原账号内的历史视频后续可能会陆续进行隐藏处理。
+
+### 2. 汉化业务、下载方式与官网说明
+
+本次仅调整 B 站运营账号，组内各项汉化工作照常推进。**所有汉化资源的获取与下载方式完全保持不变**，大家无需担心。
+
+### 3. 视频重传安排
+
+历史视频的迁移工作正在开展中。团队会陆续补齐旧作，并优先重传以往较为重要的视频，尽量将原有的视频全部搬运至本账号，力争不影响大家的观看。
+
+### 4. QQ交流群重建通知
+
+汉化组的QQ群目前正在重新筹建，新群信息确认后会第一时间在本账号动态发布。需要说明的是，原有的旧QQ群自即日起已与VM汉化组无关，请大家留意甄别。
+
+感谢大家的耐心等待与关注，期待在此与大家继续同行。
+
+VM汉化组
+2026年9月26日`,
+  buttons: [
+    { text: '查看 Bilibili 原公告', link: 'https://www.bilibili.com/opus/1251946408080048130' },
+    { text: '我知道了', link: '' },
+  ],
+}
+
+export async function readSiteAnnouncement(db: any) {
   const stored = await setting(db, ANNOUNCEMENT_KEY)
-  if (stored === undefined) return defaultAnnouncement
+  if (stored === undefined) return { ...defaultAnnouncement, popup: defaultPopup }
 
   const saved = JSON.parse(stored) as {
     enabled: boolean
     link?: string
     messages: Record<AnnouncementLocale, { body: string; link?: string }>
+    popup?: EntryAnnouncement
   }
   const messages = {} as typeof defaultAnnouncement.messages
   for (const locale of announcementLocales) {
@@ -209,7 +257,7 @@ export async function readSiteAnnouncement(db: any): Promise<typeof defaultAnnou
     saved.link ??
     announcementLocales.map((locale) => saved.messages[locale].link).find(Boolean) ??
     ''
-  return { enabled: saved.enabled, link, messages }
+  return { enabled: saved.enabled, link, messages, popup: saved.popup ?? defaultPopup }
 }
 
 function validAnnouncementLink(link: string) {
@@ -222,6 +270,52 @@ function validAnnouncementLink(link: string) {
   } catch {
     return false
   }
+}
+
+async function updateEntryAnnouncement(
+  input: any,
+  previous: EntryAnnouncement,
+  republish: boolean,
+): Promise<EntryAnnouncement> {
+  if (typeof input?.enabled !== 'boolean') throw new ApiError(400, '请选择是否显示弹窗公告')
+  if (
+    !Array.isArray(input.locales) ||
+    input.locales.some((locale: AnnouncementLocale) => !announcementLocales.includes(locale))
+  )
+    throw new ApiError(400, '弹窗公告的显示语言无效')
+  const locales = announcementLocales.filter((locale) => input.locales.includes(locale))
+  const { enabled } = input
+  if (enabled && !locales.length) throw new ApiError(400, '请至少选择一种弹窗公告的显示语言')
+
+  const title = typeof input.title === 'string' ? input.title.trim() : null
+  const body = typeof input.body === 'string' ? input.body.trim() : null
+  if (title === null || title.length > 120 || (enabled && !title))
+    throw new ApiError(400, '启用弹窗时请填写标题，最多 120 字')
+  if (body === null || body.length > 10000 || (enabled && !body))
+    throw new ApiError(400, '启用弹窗时请填写正文，最多 10000 字')
+  if (!Array.isArray(input.buttons)) throw new ApiError(400, '弹窗公告的按钮配置无效')
+  const buttons = input.buttons.map((button: any, index: number) => {
+    const text = typeof button?.text === 'string' ? button.text.trim() : null
+    const link = typeof button?.link === 'string' ? button.link.trim() : null
+    if (text === null || text.length > 80 || (enabled && !text))
+      throw new ApiError(400, `请填写第 ${index + 1} 个按钮的文案，最多 80 字`)
+    if (link === null || link.length > 2048 || (link && !validAnnouncementLink(link)))
+      throw new ApiError(400, `第 ${index + 1} 个按钮的链接须为站内路径或完整的 HTTP(S) 网址`)
+    return { text, link }
+  })
+
+  const content = { locales, title, body, buttons }
+  const before = {
+    locales: previous.locales,
+    title: previous.title,
+    body: previous.body,
+    buttons: previous.buttons,
+  }
+  const serialized = JSON.stringify(content)
+  let version = previous.version
+  if (enabled && republish) version = crypto.randomUUID()
+  else if (serialized !== JSON.stringify(before)) version = await hash(`${version}\n${serialized}`)
+  return { enabled, version, ...content }
 }
 
 async function saveSiteAnnouncement(context: { request: Request; env: Env }) {
@@ -241,7 +335,12 @@ async function saveSiteAnnouncement(context: { request: Request; env: Env }) {
       throw new ApiError(400, `${locale} 的公告正文须为 1–300 字`)
     messages[locale] = { body }
   }
-  const announcement = { enabled: input.enabled, link, messages }
+  const previous = await readSiteAnnouncement(context.env.CONTENT_DB)
+  const popup =
+    input.popup === undefined
+      ? previous.popup
+      : await updateEntryAnnouncement(input.popup, previous.popup, input.republishPopup === true)
+  const announcement = { enabled: input.enabled, link, messages, popup }
   await saveSetting(context.env.CONTENT_DB, ANNOUNCEMENT_KEY, JSON.stringify(announcement))
   context.env.CONTENT_CHANGED?.()
   return json(announcement)

@@ -261,10 +261,13 @@ export function getAdminAnnouncement() {
   return request<SiteAnnouncementConfig>('/announcement')
 }
 
-export function saveAdminAnnouncement(announcement: SiteAnnouncementConfig) {
+export function saveAdminAnnouncement(
+  announcement: SiteAnnouncementConfig,
+  republishPopup: boolean,
+) {
   return request<SiteAnnouncementConfig>('/announcement', {
     method: 'PUT',
-    body: JSON.stringify(announcement),
+    body: JSON.stringify({ ...announcement, republishPopup }),
   })
 }
 

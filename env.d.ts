@@ -14,18 +14,6 @@ declare module '*.vue' {
   export default component
 }
 
-declare module '*.md' {
-  import type { ComponentOptions } from 'vue'
-  const Component: ComponentOptions
-  export const title: string
-  export const sourceButton: {
-    enabled?: boolean
-    text: string
-    link: string
-  } | null
-  export default Component
-}
-
 declare module 'virtual:search-index' {
   import type { SearchIndexItem } from '@/types/search'
 

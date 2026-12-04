@@ -3,6 +3,7 @@
     v-if="announcement"
     class="site-announcement box-border w-full p-[18px_20px_0] [background:var(--bg-off-white)] overflow-hidden [&_p]:flex [&_p]:flex-wrap [&_p]:gap-2 [&_p]:min-w-0 [&_p]:flex-1 [&_p]:m-0 [&_p]:text-[0.92rem] [&_p]:font-700 [&_p]:leading-[1.35] max-[720px]:p-[10px_10px_0] max-[720px]:[&_p]:block max-[720px]:[&_p]:text-[0.84rem] max-[720px]:[&_p]:leading-[1.4]"
     :class="{
+      'is-preview [.site-announcement&]:p-0 [.site-announcement&]:bg-transparent': preview,
       'is-home [.site-announcement&]:p-[12px_0_0] [.site-announcement&]:[background:radial-gradient(circle_at_12%_0%,_rgba(57,_132,_68,_0.1),_transparent_26%),_#eef3f2] [.dark_.site-announcement&]:[background:#101417] max-[720px]:[.site-announcement&]:p-[10px_0_0]':
         isHomePage,
       'is-doc-surface [.site-announcement&]:[background:var(--bg-alt)]': isDocSurface,
@@ -23,76 +24,44 @@
         <span class="[overflow-wrap:anywhere]">{{ announcement.body }}</span>
       </p>
       <component
-        :is="announcement.link.startsWith('/') ? RouterLink : 'a'"
+        :is="preview ? 'span' : announcement.link.startsWith('/') ? RouterLink : 'a'"
         v-if="announcement.link"
         class="site-announcement-link inline-flex items-center justify-center min-h-[30px] p-[5px_12px] [border:1px_solid_rgba(39,_112,_56,_0.18)] rounded-lg [background:rgba(46,_125,_50,_0.1)] text-[#277038] text-[0.86rem] font-800 text-center no-underline [overflow-wrap:anywhere] dark:text-[#89e8bd] max-[720px]:max-w-[35vw] max-[720px]:min-h-[32px] max-[720px]:p-[5px_10px] max-[720px]:text-[0.82rem]"
         v-bind="
-          announcement.link.startsWith('/')
-            ? { to: announcement.link }
-            : { href: announcement.link }
+          preview
+            ? {}
+            : announcement.link.startsWith('/')
+              ? { to: announcement.link }
+              : { href: announcement.link }
         "
       >
-        <span>{{ t('siteAnnouncement.action') }}</span>
+        <span>{{ t('siteAnnouncement.action', {}, { locale: displayLocale }) }}</span>
       </component>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { getSiteAnnouncement } from '@/api/siteAnnouncement'
-import { useSiteContent } from '@/content/store'
+import type { SiteAnnouncementConfig } from '@/api/siteAnnouncement'
+import { useSiteAnnouncement } from '@/composables/siteAnnouncement'
 import { Icon } from '@/icons'
 import type { AvailableLocales } from '@/plugins/i18n'
 
 const route = useRoute()
 const { locale, t } = useI18n()
-const { state } = useSiteContent()
-const config = shallowRef(state.value.announcement)
+const props = defineProps<{
+  preview?: { config: SiteAnnouncementConfig; locale: AvailableLocales }
+}>()
+const config = useSiteAnnouncement()
+const displayLocale = computed(() => props.preview?.locale ?? (locale.value as AvailableLocales))
 const announcement = computed(() => {
-  if (!config.value?.enabled) return
-  const message =
-    config.value.messages[locale.value as AvailableLocales] ?? config.value.messages['zh-CN']
-  return { body: message.body, link: config.value.link }
-})
-
-let refreshTimer: number | undefined
-let refreshRequest: AbortController | undefined
-
-watch(
-  () => state.value.announcement,
-  (next) => {
-    if (next) config.value = next
-  },
-)
-
-async function refreshAnnouncement() {
-  if (document.hidden || refreshRequest) return
-  const request = new AbortController()
-  const snapshot = state.value
-  refreshRequest = request
-  try {
-    const next = await getSiteAnnouncement(request.signal)
-    if (!request.signal.aborted && state.value === snapshot) config.value = next
-  } catch {
-    // Keep the last announcement until the next successful refresh.
-  } finally {
-    refreshRequest = undefined
-  }
-}
-
-onMounted(() => {
-  if (!config.value) void refreshAnnouncement()
-  refreshTimer = window.setInterval(refreshAnnouncement, 30_000)
-  document.addEventListener('visibilitychange', refreshAnnouncement)
-})
-
-onUnmounted(() => {
-  window.clearInterval(refreshTimer)
-  document.removeEventListener('visibilitychange', refreshAnnouncement)
-  refreshRequest?.abort()
+  const current = props.preview?.config ?? config.value
+  if (!current || (!props.preview && !current.enabled)) return
+  const message = current.messages[displayLocale.value] ?? current.messages['zh-CN']
+  return { body: message.body, link: current.link }
 })
 
 const isHomePage = computed(() => route.path === '/')

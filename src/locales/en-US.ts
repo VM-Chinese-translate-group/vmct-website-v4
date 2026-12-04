@@ -19,9 +19,11 @@ export default {
   siteAnnouncement: {
     label: 'Site announcement',
     action: 'View',
+    popup: { close: 'Close announcement' },
     admin: {
-      title: 'Banner announcement',
-      description: 'Edit the site-wide banner. Changes apply automatically after saving.',
+      title: 'Announcement settings',
+      description: 'Manage the site banner and popup announcement.',
+      bannerTitle: 'Banner announcement',
       body: 'Announcement text',
       enabled: 'Show banner announcement',
       link: 'Destination link',
@@ -33,6 +35,30 @@ export default {
       retry: 'Retry',
       loadError: 'Could not load the announcement',
       saveError: 'Could not save the announcement',
+      preview: {
+        title: 'Live preview',
+        language: 'Preview language',
+        bannerHidden: 'Banner is disabled',
+        popupHidden: 'Popup is disabled',
+        popupLanguageHidden: 'The popup is hidden for this language',
+      },
+      popup: {
+        title: 'Popup announcement',
+        enabled: 'Show popup announcement',
+        languages: 'Display languages',
+        heading: 'Announcement title',
+        body: 'Announcement text (Markdown supported)',
+        buttons: 'Buttons ({count})',
+        buttonHint:
+          'Use a site path or a full URL. Leave the link blank to make the button close the popup.',
+        buttonText: 'Button text',
+        addButton: 'Add button',
+        removeButton: 'Remove',
+        versionHint:
+          'Each version appears once per browser. Saving changes to the popup content or display languages creates a new version.',
+        republish: 'Save and show popup again',
+        republished: 'Announcement saved and a new popup version published.',
+      },
     },
   },
   search: {

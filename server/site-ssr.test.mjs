@@ -27,7 +27,7 @@ test('production SSR shares content templates, emits portal hydration anchors, a
   assert.doesNotMatch(community.head, /<title>FTB/)
 })
 
-test('banner edits update cached HTML with a shared link and localized button labels', async t => {
+test('announcement settings update cached banners and version popup changes', async t => {
   const db = new SQLiteD1(':memory:', 'database/content-cms.sql')
   t.after(() => db.close())
   const content = createSiteContent({ db, maxAge: 60000, readAnnouncement: readSiteAnnouncement })
@@ -55,6 +55,8 @@ test('banner edits update cached HTML with a shared link and localized button la
   assert.equal((await request(admin, { session: false })).status, 401)
   const defaults = await (await request(admin)).json()
   assert.equal(defaults.link, '/map/eisoptrophobia')
+  assert.equal(defaults.popup.version, 'official-account')
+  assert.deepEqual(defaults.popup.locales, ['zh-CN'])
   const adminPage = await site.handle(new Request(origin + '/admin/announcement'))
   assert.equal(adminPage.status, 200)
   assert.match(await adminPage.text(), /正在连接内容管理/)
@@ -77,6 +79,7 @@ test('banner edits update cached HTML with a shared link and localized button la
       'zh-TW': { body: '舊公告' },
       'en-US': { body: 'Old announcement' },
     },
+    popup: defaults.popup,
   })
 
   const announcement = {
@@ -98,7 +101,7 @@ test('banner edits update cached HTML with a shared link and localized button la
   assert.match(html, /最新公告 \$&amp;/)
   assert.match(html, /href="\/community#join"[^>]*><span>查看<\/span>/)
   const state = JSON.parse(html.match(/id="vmct-content" type="application\/json">([^<]+)/)[1])
-  assert.deepEqual(state.announcement, announcement)
+  assert.deepEqual(state.announcement, { ...announcement, popup: defaults.popup })
   const english = await render('/', state, 'en-US')
   assert.match(english.appHtml, /Latest news/)
   assert.match(english.appHtml, /href="\/community#join"[^>]*><span>View<\/span>/)
@@ -107,10 +110,41 @@ test('banner edits update cached HTML with a shared link and localized button la
   assert.match(traditional.appHtml, /href="\/community#join"[^>]*><span>檢視<\/span>/)
   const publicResponse = await request('announcement', { session: false })
   assert.equal(publicResponse.headers.get('cache-control'), 'no-store')
-  assert.deepEqual(await publicResponse.json(), announcement)
+  assert.deepEqual(await publicResponse.json(), { ...announcement, popup: defaults.popup })
 
   assert.equal((await request(admin, { body: { ...announcement, link: '' } })).status, 200)
   assert.doesNotMatch(await home(), /class="site-announcement-link /)
   assert.equal((await request(admin, { body: { ...announcement, enabled: false } })).status, 200)
   assert.doesNotMatch(await home(), /class="site-announcement /)
+
+  const popup = {
+    enabled: true,
+    locales: ['en-US'],
+    title: 'Latest release',
+    body: '**Release notes**',
+    buttons: [{ text: 'Read more', link: '/community#join' }, { text: 'Close', link: '' }],
+  }
+  const invalidPopup = { ...popup, buttons: [{ text: 'Link', link: '//example.test' }] }
+  assert.equal((await request(admin, { body: { ...announcement, popup: invalidPopup } })).status, 400)
+  assert.equal((await request(admin, { body: { ...announcement, popup: { ...popup, locales: [] } } })).status, 400)
+  const saved = await (await request(admin, { body: { ...announcement, popup } })).json()
+  assert.notEqual(saved.popup.version, defaults.popup.version)
+  assert.deepEqual(saved.popup, { ...popup, version: saved.popup.version })
+  assert.deepEqual(await (await request('announcement', { session: false })).json(), saved)
+  const popupHtml = await home()
+  assert.doesNotMatch(popupHtml, /class="entry-announcement-popup /)
+  assert.match(popupHtml, /"title":"Latest release"/)
+
+  const bannerOnly = await (await request(admin, { body: { ...announcement, link: '' } })).json()
+  assert.deepEqual(bannerOnly.popup, saved.popup)
+  const unchanged = await (await request(admin, { body: { ...announcement, popup } })).json()
+  assert.equal(unchanged.popup.version, saved.popup.version)
+  const republished = await (await request(admin, { body: { ...saved, republishPopup: true } })).json()
+  assert.notEqual(republished.popup.version, saved.popup.version)
+  const disabled = await (await request(admin, { body: {
+    ...republished, popup: { ...republished.popup, enabled: false },
+  } })).json()
+  assert.equal(disabled.popup.enabled, false)
+  assert.equal(disabled.popup.version, republished.popup.version)
+  assert.deepEqual(await (await request('announcement', { session: false })).json(), disabled)
 })
