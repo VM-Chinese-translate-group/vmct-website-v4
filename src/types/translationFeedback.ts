@@ -1,4 +1,11 @@
-export type FeedbackCategory = 'modpack' | 'map' | 'other'
+export const feedbackSubtypes = {
+  modpack: ['technology', 'adventure', 'kitchen_sink', 'magic', 'other'],
+  map: ['puzzle', 'minigame', 'adventure', 'horror', 'parkour', 'other'],
+  other: ['other'],
+} as const
+
+export type FeedbackCategory = keyof typeof feedbackSubtypes
+export const feedbackCategories = Object.keys(feedbackSubtypes) as FeedbackCategory[]
 
 export type FeedbackStatus = 'candidate' | 'planned' | 'translating' | 'completed'
 

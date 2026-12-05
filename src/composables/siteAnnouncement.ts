@@ -1,3 +1,4 @@
+import { defaultDocument, useEventListener, useIntervalFn } from '@vueuse/core'
 import { computed, inject, onMounted, onUnmounted, provide, shallowRef, watch } from 'vue'
 import type { InjectionKey, ShallowRef } from 'vue'
 import { getSiteAnnouncement, type SiteAnnouncementConfig } from '@/api/siteAnnouncement'
@@ -19,7 +20,6 @@ export function provideSiteAnnouncement() {
     },
   )
 
-  let refreshTimer: number | undefined
   let refreshRequest: AbortController | undefined
 
   async function refreshAnnouncement() {
@@ -39,18 +39,19 @@ export function provideSiteAnnouncement() {
     }
   }
 
+  const { resume } = useIntervalFn(refreshAnnouncement, 30_000, {
+    immediate: false,
+    immediateCallback: true,
+  })
+  useEventListener(
+    () => (embedded.value ? undefined : defaultDocument),
+    'visibilitychange',
+    refreshAnnouncement,
+  )
   onMounted(() => {
-    if (embedded.value) return
-    void refreshAnnouncement()
-    refreshTimer = window.setInterval(refreshAnnouncement, 30_000)
-    document.addEventListener('visibilitychange', refreshAnnouncement)
+    if (!embedded.value) resume()
   })
-
-  onUnmounted(() => {
-    if (refreshTimer !== undefined) window.clearInterval(refreshTimer)
-    document.removeEventListener('visibilitychange', refreshAnnouncement)
-    refreshRequest?.abort()
-  })
+  onUnmounted(() => refreshRequest?.abort())
 
   // Wait for the public API before showing a popup from a cached page load.
   return computed(() => live.value?.popup)

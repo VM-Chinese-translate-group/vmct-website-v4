@@ -3,7 +3,7 @@
     <div class="one-time-donations">
       <div class="flex flex-row flex-wrap items-center justify-center">
         <a
-          v-for="(payment, key) in paymentList"
+          v-for="(payment, key) in coins"
           :key="key"
           :href="`#${key}`"
           :title="payment.name"
@@ -46,7 +46,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { ref, onMounted, computed } from 'vue'
 import { useQRCode } from '@vueuse/integrations/useQRCode'
 import { useI18n } from 'vue-i18n'
 
@@ -63,7 +64,6 @@ const coins = computed(() => ({
   },
 }))
 
-const paymentList = computed(() => coins.value)
 const selectedPayment = ref('')
 
 const iconSrc = computed(() => {
@@ -85,12 +85,6 @@ const updatePaymentType = () => {
   selectedPayment.value = hash && coins.value[hash] ? hash : ''
 }
 
-onMounted(() => {
-  updatePaymentType()
-  window.addEventListener('hashchange', updatePaymentType)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('hashchange', updatePaymentType)
-})
+onMounted(updatePaymentType)
+useEventListener('hashchange', updatePaymentType)
 </script>

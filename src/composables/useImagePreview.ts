@@ -1,4 +1,5 @@
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { ref, type Ref } from 'vue'
 
 interface LightboxImage {
   src: string
@@ -18,7 +19,6 @@ export function useImagePreview(containerRef: Ref<HTMLElement | null>) {
   const visible = ref(false)
   const index = ref(0)
   const images = ref<LightboxImage[]>([])
-  let boundContainer: HTMLElement | null = null
 
   const openPreview = (target: HTMLImageElement) => {
     const container = containerRef.value
@@ -42,18 +42,10 @@ export function useImagePreview(containerRef: Ref<HTMLElement | null>) {
     const target = event.target
 
     if (!(target instanceof HTMLImageElement)) return
-    if (!boundContainer?.contains(target)) return
+    if (!containerRef.value?.contains(target)) return
 
     event.preventDefault()
     openPreview(target)
-  }
-
-  const bindPreview = (container: HTMLElement | null) => {
-    if (container === boundContainer) return
-
-    boundContainer?.removeEventListener('click', onContainerClick)
-    boundContainer = container
-    boundContainer?.addEventListener('click', onContainerClick)
   }
 
   const closePreview = () => {
@@ -64,9 +56,7 @@ export function useImagePreview(containerRef: Ref<HTMLElement | null>) {
     visible.value = value
   }
 
-  watch(containerRef, bindPreview, { flush: 'post' })
-
-  onBeforeUnmount(() => bindPreview(null))
+  useEventListener(containerRef, 'click', onContainerClick)
 
   return {
     closePreview,

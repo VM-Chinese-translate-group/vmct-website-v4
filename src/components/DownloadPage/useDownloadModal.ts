@@ -1,3 +1,4 @@
+import { useCountdown } from '@vueuse/core'
 import { onBeforeUnmount, ref, shallowRef, type Ref } from 'vue'
 import { downloadQuestions } from '@/data/downloadQuestions'
 import type { DownloadMethodItem } from './downloadMethods'
@@ -34,8 +35,7 @@ export function useDownloadModal(options: UseDownloadModalOptions) {
   const open = ref(false)
   const busy = ref(false)
   const answer = ref('')
-  const remaining = ref(0)
-  let countdown: number | undefined
+  const { remaining, start: startCountdown, pause: stopCountdown } = useCountdown(0)
   let questionRequest = 0
 
   const trackDownloadChoice = (
@@ -58,11 +58,6 @@ export function useDownloadModal(options: UseDownloadModalOptions) {
   ) => {
     trackDownloadChoice('open', item, extra)
     openLink(url)
-  }
-
-  const stopCountdown = () => {
-    clearInterval(countdown)
-    countdown = undefined
   }
 
   const close = () => {
@@ -177,12 +172,8 @@ export function useDownloadModal(options: UseDownloadModalOptions) {
 
   function showProtocol(item: DownloadMethodItem, hasInstallGuide: boolean) {
     dialog.value = { kind: 'protocol', item, hasInstallGuide }
-    remaining.value = 3
+    startCountdown(3)
     open.value = true
-    countdown = window.setInterval(() => {
-      remaining.value--
-      if (remaining.value <= 0) stopCountdown()
-    }, 1000)
   }
 
   function showDrives(item: DownloadMethodItem, hasInstallGuide: boolean) {

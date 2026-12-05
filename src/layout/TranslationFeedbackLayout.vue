@@ -49,7 +49,7 @@
           aria-labelledby="feedback-submission-name"
           aria-describedby="feedback-submission-message"
         >
-          <SuccessStatusIcon />
+          <StatusIcon status="success" />
           <h3 id="feedback-submission-name" class="feedback-submission-success-name">
             {{ formSuccess.originalName }}
           </h3>
@@ -301,7 +301,7 @@
               aria-labelledby="feedback-category-label"
             >
               <button
-                v-for="category in categories"
+                v-for="category in feedbackCategories"
                 :key="category"
                 class="feedback-tab min-w-24 lt-sm:min-w-0"
                 type="button"
@@ -499,6 +499,7 @@
 </template>
 
 <script setup lang="ts">
+import { useTimeoutFn } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -512,22 +513,18 @@ import SelectMenu from '@/components/SelectMenu.vue'
 import MultiSelectMenu from '@/components/MultiSelectMenu.vue'
 import BaseDialog from '@/components/BaseDialog.vue'
 import FeedbackPagination from '@/components/FeedbackPagination.vue'
-import SuccessStatusIcon from '@/components/SuccessStatusIcon.vue'
-import type {
-  FeedbackCandidate,
-  FeedbackCategory,
-  FeedbackItem,
-  FeedbackSource,
+import StatusIcon from '@/components/StatusIcon.vue'
+import {
+  feedbackCategories,
+  feedbackSubtypes,
+  type FeedbackCandidate,
+  type FeedbackCategory,
+  type FeedbackItem,
+  type FeedbackSource,
 } from '@/types/translationFeedback'
 
 const { t } = useI18n()
 const PAGE_SIZE = 18
-const categories: FeedbackCategory[] = ['modpack', 'map', 'other']
-const subtypeMap: Record<FeedbackCategory, string[]> = {
-  modpack: ['technology', 'adventure', 'kitchen_sink', 'magic', 'other'],
-  map: ['puzzle', 'minigame', 'adventure', 'horror', 'parkour', 'other'],
-  other: ['other'],
-}
 
 const feedbackPlatformIcons = [
   {
@@ -574,7 +571,7 @@ const formSuccess = ref<{
 const originalNameInputRef = ref<HTMLInputElement | null>(null)
 const successPanelRef = ref<HTMLElement | null>(null)
 const votingIds = reactive(new Set<string>())
-let suggestionTimer: number | undefined
+const { start: scheduleSuggestions } = useTimeoutFn(loadSuggestions, 180, { immediate: false })
 let itemsRequestId = 0
 let suggestionRequestId = 0
 let itemsController: AbortController | undefined
@@ -589,10 +586,10 @@ const form = reactive({
   selectedExistingItemId: undefined as string | undefined,
 })
 
-const activeSubtypeOptions = computed(() => subtypeMap[selectedCategory.value])
-const subtypeOptions = computed(() => subtypeMap[form.category])
+const activeSubtypeOptions = computed(() => feedbackSubtypes[selectedCategory.value])
+const subtypeOptions = computed(() => feedbackSubtypes[form.category])
 const categoryOptions = computed(() =>
-  categories.map((category) => ({
+  feedbackCategories.map((category) => ({
     label: t(`translationFeedback.categories.${category}`),
     value: category,
   })),
@@ -628,7 +625,6 @@ watch(
 
 onMounted(() => void loadItems())
 onBeforeUnmount(() => {
-  window.clearTimeout(suggestionTimer)
   itemsController?.abort()
   suggestionController?.abort()
 })
@@ -665,11 +661,6 @@ async function loadItems() {
 function selectCategory(category: FeedbackCategory) {
   selectedCategory.value = category
   selectedSubtype.value = ''
-}
-
-function scheduleSuggestions() {
-  window.clearTimeout(suggestionTimer)
-  suggestionTimer = window.setTimeout(() => void loadSuggestions(), 180)
 }
 
 async function loadSuggestions() {

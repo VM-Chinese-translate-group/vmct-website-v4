@@ -4,6 +4,7 @@
       <div
         v-if="open"
         class="base-dialog-overlay fixed [inset:0] grid box-border place-items-center grid-cols-[minmax(0,_1fr)] p-5 [background:rgb(0_0_0_/_58%)] max-[600px]:p-3"
+        :class="{ 'base-dialog-overlay--end': placement === 'end' }"
         :style="{ '--base-dialog-width': width, zIndex }"
         :inert="inactive"
         :aria-hidden="inactive ? true : undefined"
@@ -71,12 +72,12 @@
 </template>
 
 <script setup lang="ts">
+import { defaultDocument, useEventListener, useMounted } from '@vueuse/core'
 import {
   computed,
   nextTick,
   onBeforeMount,
   onBeforeUnmount,
-  onMounted,
   ref,
   useId,
   useSlots,
@@ -96,6 +97,7 @@ const props = withDefaults(
     id?: string
     description?: string
     width?: string
+    placement?: 'center' | 'end'
     as?: 'section' | 'form'
     role?: 'dialog' | 'alertdialog'
     showClose?: boolean
@@ -107,6 +109,7 @@ const props = withDefaults(
   {
     description: '',
     width: '550px',
+    placement: 'center',
     as: 'section',
     role: 'dialog',
     showClose: true,
@@ -128,7 +131,7 @@ const descriptionId = computed(() => `${dialogId.value}-description`)
 const panelRef = ref<HTMLElement | null>(null)
 const closeButtonRef = ref<HTMLButtonElement | null>(null)
 const { isTop, zIndex, activate, deactivate } = useDialogLayer()
-const mounted = ref(false)
+const mounted = useMounted()
 // Apply stack isolation after hydration; initially-open SSR markup must remain interactive.
 const inactive = computed(() => !props.open || (mounted.value && !isTop.value))
 let previousFocus: HTMLElement | null = null
@@ -259,16 +262,28 @@ onBeforeMount(() => {
   if (props.open) openDialog()
 })
 
-onMounted(() => {
-  mounted.value = true
-  window.addEventListener('keydown', handleKeydown)
-  document.addEventListener('focusin', handleFocusIn)
-})
+useEventListener('keydown', handleKeydown)
+useEventListener(defaultDocument, 'focusin', handleFocusIn)
 onBeforeUnmount(() => {
   disposed = true
-  window.removeEventListener('keydown', handleKeydown)
-  document.removeEventListener('focusin', handleFocusIn)
   releaseDialog()
   restoreAfterClose()
 })
 </script>
+
+<style scoped>
+.base-dialog-overlay--end {
+  place-items: stretch end;
+  padding: 0;
+}
+
+.base-dialog-overlay--end .base-dialog-panel {
+  max-height: 100dvh;
+  border-radius: 0;
+}
+
+.base-dialog-overlay--end.base-dialog-enter-from .base-dialog-panel,
+.base-dialog-overlay--end.base-dialog-leave-to .base-dialog-panel {
+  transform: translateX(100%);
+}
+</style>

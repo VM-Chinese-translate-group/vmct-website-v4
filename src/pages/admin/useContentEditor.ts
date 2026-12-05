@@ -1,4 +1,5 @@
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { useEventListener, useTimeoutFn } from '@vueuse/core'
+import { computed, reactive, ref, watch } from 'vue'
 import {
   ContentApiError,
   createContentPage,
@@ -33,7 +34,6 @@ export function useContentEditor(report: (message: string, kind?: 'success' | 'e
     draftVersion: 0,
   })
   let baseline = ''
-  let timer: ReturnType<typeof setTimeout> | undefined
   let activeSave: Promise<boolean> | undefined
   let applying = false
 
@@ -60,6 +60,11 @@ export function useContentEditor(report: (message: string, kind?: 'success' | 'e
   })
   const hasPendingChanges = computed(() =>
     ['dirty', 'saving', 'error', 'conflict'].includes(saveState.value),
+  )
+  const { start: scheduleSave, stop: cancelScheduledSave } = useTimeoutFn(
+    () => void saveNow(),
+    1200,
+    { immediate: false },
   )
 
   function apply(page: ContentPage) {
@@ -172,7 +177,7 @@ export function useContentEditor(report: (message: string, kind?: 'success' | 'e
   }
 
   async function saveNow() {
-    if (timer) clearTimeout(timer)
+    cancelScheduledSave()
     if (activeSave) await activeSave
     if (signature() === baseline) {
       saveState.value = 'saved'
@@ -202,21 +207,16 @@ export function useContentEditor(report: (message: string, kind?: 'success' | 'e
       if (applying || signature() === baseline) return
       saveState.value = 'dirty'
       saveError.value = ''
-      if (timer) clearTimeout(timer)
-      if (draft.id || canCreate.value) timer = setTimeout(() => void saveNow(), 1200)
+      if (draft.id || canCreate.value) scheduleSave()
+      else cancelScheduledSave()
     },
     { deep: true },
   )
 
-  const beforeUnload = (event: BeforeUnloadEvent) => {
+  useEventListener('beforeunload', (event) => {
     if (!hasPendingChanges.value) return
     event.preventDefault()
     event.returnValue = ''
-  }
-  if (typeof window !== 'undefined') window.addEventListener('beforeunload', beforeUnload)
-  onBeforeUnmount(() => {
-    if (timer) clearTimeout(timer)
-    if (typeof window !== 'undefined') window.removeEventListener('beforeunload', beforeUnload)
   })
 
   return {

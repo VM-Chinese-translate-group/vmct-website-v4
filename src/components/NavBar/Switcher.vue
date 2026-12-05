@@ -62,7 +62,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
 import AppearanceControl from './AppearanceControl.vue'
@@ -95,11 +96,5 @@ const selectLanguage = (code: LocaleCode) => {
   isDropdownOpen.value = false
 }
 
-onMounted(() => {
-  window.addEventListener('click', closeDropdown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('click', closeDropdown)
-})
+useEventListener('click', closeDropdown)
 </script>

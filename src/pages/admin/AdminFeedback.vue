@@ -195,21 +195,15 @@
         {{ editError }}
       </p>
       <template v-for="field in editTable.fields" :key="field.key">
-        <fieldset v-if="field.key === 'subtypes'" class="min-w-0 m-0 border-0 p-0">
-          <legend class="mb-1.5 p-0 text-sm font-600 text-[var(--text-2)]">
-            {{ field.label }}
-          </legend>
-          <div class="flex flex-wrap gap-x-4 gap-y-2">
-            <label
-              v-for="subtype in availableSubtypes"
-              :key="subtype"
-              class="flex items-center gap-1.5 text-sm"
-            >
-              <input v-model="selectedSubtypes" type="checkbox" :value="subtype" />
-              {{ subtypeLabel(form.category, subtype) }}
-            </label>
-          </div>
-        </fieldset>
+        <div v-if="field.key === 'subtypes'" class="cms-label min-w-0">
+          <span>{{ field.label }}</span>
+          <MultiSelectMenu
+            v-model="selectedSubtypes"
+            :ariaLabel="field.label"
+            :placeholder="field.label"
+            :options="availableSubtypes"
+          />
+        </div>
         <div v-else-if="field.options" class="cms-label">
           <span>{{ field.label }}</span>
           <SelectMenu
@@ -267,6 +261,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/BaseDialog.vue'
 import FeedbackPagination from '@/components/FeedbackPagination.vue'
+import MultiSelectMenu from '@/components/MultiSelectMenu.vue'
 import SelectMenu from '@/components/SelectMenu.vue'
 import AdminFeedbackProjectRow from './AdminFeedbackProjectRow.vue'
 import {
@@ -276,6 +271,7 @@ import {
   type FeedbackAdminCollection,
   type FeedbackAdminRow,
 } from '@/api/contentAdmin'
+import { feedbackSubtypes } from '@/types/translationFeedback'
 
 type Section = 'items' | FeedbackAdminCollection
 type Option = { value: string | number; label: string }
@@ -296,11 +292,6 @@ const statuses = computed(() => ({
   completed: t('translationFeedback.status.completed'),
   hidden: '已隐藏',
 }))
-const subtypeOptions: Record<string, string[]> = {
-  modpack: ['technology', 'adventure', 'kitchen_sink', 'magic', 'other'],
-  map: ['puzzle', 'minigame', 'adventure', 'horror', 'parkour', 'other'],
-  other: ['other'],
-}
 const results = { created: '创建项目', merged: '合并到已有项目' }
 const platformOptions = [
   { value: '', label: '无' },
@@ -319,7 +310,7 @@ const filterStatusOptions = computed(() => [
 ])
 const localizedSubtypes = computed(() =>
   Object.fromEntries(
-    Object.entries(subtypeOptions).map(([category, types]) => [
+    Object.entries(feedbackSubtypes).map(([category, types]) => [
       category,
       types.map((value) => ({ value, label: subtypeLabel(category, value) })),
     ]),
@@ -465,7 +456,7 @@ const editTable = computed(() => {
 })
 const form = ref<FeedbackAdminRow>({})
 const selectedSubtypes = ref<string[]>([])
-const availableSubtypes = computed(() => subtypeOptions[String(form.value.category)] || [])
+const availableSubtypes = computed(() => localizedSubtypes.value[String(form.value.category)] ?? [])
 const editError = ref('')
 
 function subtypeLabel(category: unknown, subtype: string) {

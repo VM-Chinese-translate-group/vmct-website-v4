@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -79,7 +80,6 @@ const convertedPageDescription = ref(pageDescription.value)
 let conversionRequestId = 0
 let headerRequestId = 0
 let headerRefreshFrame = 0
-let resizeObserver: ResizeObserver | undefined
 
 interface Heading {
   id: string
@@ -211,13 +211,10 @@ watch(locale, () => {
   void handleConversion()
 })
 
+useEventListener('scroll', onScroll, { passive: true })
+useEventListener('resize', () => void extractHeaders())
+useResizeObserver(contentRef, scheduleHeaderRefresh)
 onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', handleResize)
-  if (contentRef.value) {
-    resizeObserver = new ResizeObserver(scheduleHeaderRefresh)
-    resizeObserver.observe(contentRef.value)
-  }
   void document.fonts?.ready.then(scheduleHeaderRefresh)
 })
 
@@ -225,14 +222,7 @@ onUnmounted(() => {
   conversionRequestId += 1
   headerRequestId += 1
   cancelAnimationFrame(headerRefreshFrame)
-  resizeObserver?.disconnect()
-  window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', handleResize)
 })
-
-const handleResize = () => {
-  void extractHeaders()
-}
 </script>
 
 <style scoped>

@@ -223,7 +223,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, onMounted, onUnmounted, watch } from 'vue'
+import { defaultDocument, useEventListener, useResizeObserver } from '@vueuse/core'
+import { computed, nextTick, ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
@@ -246,7 +247,6 @@ const navAreaRef = ref<HTMLElement | null>(null)
 const measureItemRefs = ref<HTMLElement[]>([])
 const moreMeasureRef = ref<HTMLElement | null>(null)
 const { lock: lockPageScroll, unlock: unlockPageScroll } = usePageScrollLock()
-let resizeObserver: ResizeObserver | null = null
 
 const visibleNavItems = computed(() => navItems.slice(0, visibleCount.value))
 const overflowNavItems = computed(() => navItems.slice(visibleCount.value))
@@ -356,35 +356,12 @@ const handleDocumentClick = () => {
   isMoreOpen.value = false
 }
 
-const handleResize = () => {
-  void calculateVisibleItems()
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-  window.addEventListener('resize', handleResize)
-  document.addEventListener('click', handleDocumentClick)
-
-  if ('ResizeObserver' in window && navAreaRef.value) {
-    resizeObserver = new ResizeObserver(() => {
-      void calculateVisibleItems()
-    })
-    resizeObserver.observe(navAreaRef.value)
-  }
-
-  void calculateVisibleItems()
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyDown)
-  window.removeEventListener('resize', handleResize)
-  document.removeEventListener('click', handleDocumentClick)
-  resizeObserver?.disconnect()
-})
-
-watch(locale, () => {
-  void calculateVisibleItems()
-})
+useEventListener('keydown', handleKeyDown)
+useEventListener('resize', calculateVisibleItems)
+useEventListener(defaultDocument, 'click', handleDocumentClick)
+useResizeObserver(navAreaRef, calculateVisibleItems)
+onMounted(calculateVisibleItems)
+watch(locale, calculateVisibleItems)
 
 const goToHome = () => {
   closeMenu()

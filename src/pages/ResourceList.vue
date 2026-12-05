@@ -1,11 +1,17 @@
 <template>
   <div class="resource-list-page [background:var(--bg-off-white)]">
-    <DownloadCards :mods="modpacks" />
+    <DownloadCards
+      :key="showLoaderFilter ? 'modpacks' : 'maps'"
+      :mods="resources"
+      :show-loader-filter="showLoaderFilter"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import DownloadCards from '@/layout/DownloadCards.vue'
 import { useSiteContent } from '@/content/store'
-const { resources: modpacks } = useSiteContent()
+
+defineProps<{ showLoaderFilter: boolean }>()
+const { resources } = useSiteContent()
 </script>

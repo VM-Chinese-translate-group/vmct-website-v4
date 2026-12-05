@@ -99,8 +99,10 @@
 </template>
 
 <script setup lang="ts" generic="T extends string | number">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { defaultDocument, useEventListener } from '@vueuse/core'
+import { computed, nextTick, ref } from 'vue'
 import { Icon } from '@/icons'
+import { handleListboxNavigation } from '@/utils/listboxKeyboard'
 
 interface SelectOption<T> {
   label: string
@@ -166,25 +168,7 @@ function selectOption(value: T) {
 }
 
 function handleOptionKeydown(event: KeyboardEvent, index: number) {
-  const optionElements = getOptionElements()
-
   switch (event.key) {
-    case 'ArrowDown':
-      event.preventDefault()
-      optionElements[(index + 1) % optionElements.length]?.focus()
-      break
-    case 'ArrowUp':
-      event.preventDefault()
-      optionElements[(index - 1 + optionElements.length) % optionElements.length]?.focus()
-      break
-    case 'Home':
-      event.preventDefault()
-      optionElements[0]?.focus()
-      break
-    case 'End':
-      event.preventDefault()
-      optionElements.at(-1)?.focus()
-      break
     case 'Escape':
       event.preventDefault()
       closeMenu({ restoreFocus: true })
@@ -192,13 +176,16 @@ function handleOptionKeydown(event: KeyboardEvent, index: number) {
     case 'Tab':
       closeMenu()
       break
+    default: {
+      const options = getOptionElements()
+      handleListboxNavigation(event, index, options.length, (nextIndex) => {
+        options[nextIndex]?.focus()
+      })
+    }
   }
 }
 
-function handleOutsidePointerDown(event: PointerEvent) {
+useEventListener(defaultDocument, 'pointerdown', (event) => {
   if (!rootRef.value?.contains(event.target as Node)) closeMenu()
-}
-
-onMounted(() => document.addEventListener('pointerdown', handleOutsidePointerDown))
-onUnmounted(() => document.removeEventListener('pointerdown', handleOutsidePointerDown))
+})
 </script>

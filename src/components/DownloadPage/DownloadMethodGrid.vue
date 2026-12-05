@@ -1,14 +1,15 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends DownloadMethodItem">
 import { useI18n } from 'vue-i18n'
 import type { DownloadMethodItem } from './downloadMethods'
 import DownloadOptionCard from './DownloadOptionCard.vue'
 
 defineProps<{
-  items: DownloadMethodItem[]
+  items: readonly T[]
+  disabled?: boolean
 }>()
 
 const emit = defineEmits<{
-  select: [item: DownloadMethodItem]
+  select: [item: T]
 }>()
 
 const { t } = useI18n()
@@ -33,6 +34,7 @@ function getDescription(item: DownloadMethodItem) {
       :title="item.name"
       :description="getDescription(item)"
       :icon="item.icon"
+      :disabled="disabled"
       @select="emit('select', item)"
     />
   </div>

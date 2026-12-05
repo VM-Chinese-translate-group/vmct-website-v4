@@ -2,15 +2,18 @@
   <main
     class="mx-auto min-h-[70vh] w-[min(1600px,calc(100%-2rem))] pb-14 pt-3 text-[var(--text-1)] max-sm:w-[calc(100%-1.25rem)]"
   >
-    <Transition name="cms-toast">
-      <p
-        v-if="notice"
-        class="fixed left-1/2 top-20 z-80 m-0 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl px-4 py-3 text-sm shadow-lg"
-        :class="noticeKind === 'success' ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'"
-      >
-        {{ notice }}
-      </p>
-    </Transition>
+    <Teleport to="#vmct-overlays">
+      <Transition name="cms-toast">
+        <p
+          v-if="notice"
+          class="fixed left-1/2 top-20 z-[3000] m-0 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl px-4 py-3 text-sm shadow-lg"
+          :class="noticeKind === 'success' ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'"
+          :role="noticeKind === 'error' ? 'alert' : 'status'"
+        >
+          {{ notice }}
+        </p>
+      </Transition>
+    </Teleport>
 
     <p v-if="!authChecked" role="status">正在连接内容管理…</p>
     <AdminLogin
@@ -30,10 +33,10 @@
         <div>
           <p class="mb-1 text-xs font-800 tracking-[0.14em] text-[var(--info-1)]">CONTENT CMS</p>
           <h1 class="m-0 text-3xl leading-tight max-sm:text-2xl">
-            {{ sectionTitle }}
+            {{ currentSection.title || currentSection.label }}
           </h1>
-          <p v-if="sectionDescription" class="mb-0 mt-1 text-sm text-[var(--text-2)]">
-            {{ sectionDescription }}
+          <p v-if="currentSection.description" class="mb-0 mt-1 text-sm text-[var(--text-2)]">
+            {{ currentSection.description }}
           </p>
         </div>
         <div
@@ -54,7 +57,7 @@
       </header>
 
       <AdminSettings
-        v-if="isSettingsPage"
+        v-if="currentSection.name === 'content-admin-settings'"
         :managed-by-environment="passwordManagedByEnvironment"
         :unified-login="Boolean(ssoOrigin)"
         :busy="busy"
@@ -62,8 +65,8 @@
         @retry-deploy="retryDeploy"
       />
 
-      <AdminFeedback v-else-if="isFeedbackPage" />
-      <AdminAnnouncement v-else-if="isAnnouncementPage" />
+      <AdminFeedback v-else-if="currentSection.name === 'content-admin-feedback'" />
+      <AdminAnnouncement v-else-if="currentSection.name === 'content-admin-announcement'" />
 
       <div
         v-else
@@ -288,7 +291,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { defaultDocument, defaultWindow, useEventListener, useTimeoutFn } from '@vueuse/core'
+import { computed, onMounted, ref } from 'vue'
 import { Icon } from '@/icons'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -344,36 +348,44 @@ const tabs = [
   { value: 'content' as const, label: '正文' },
   { value: 'preview' as const, label: '预览' },
 ]
-let noticeTimer: ReturnType<typeof setTimeout> | undefined
-const isSettingsPage = computed(() => route.name === 'content-admin-settings')
-const isFeedbackPage = computed(() => route.name === 'content-admin-feedback')
-const isAnnouncementPage = computed(() => route.name === 'content-admin-announcement')
 const isWorkbench = computed(() => route.name === 'content-admin')
-const sectionTitle = computed(() => {
-  if (isAnnouncementPage.value) return t('siteAnnouncement.admin.title')
-  if (isSettingsPage.value) return '后台设置'
-  if (isFeedbackPage.value) return '汉化征集管理'
-  return '内容工作台'
-})
-const sectionDescription = computed(() => {
-  if (isAnnouncementPage.value) return t('siteAnnouncement.admin.description')
-  if (isSettingsPage.value) return '管理内容发布与登录安全。'
-  if (isWorkbench.value) return '草稿自动保存，可在左侧选择多个更改后统一发布。'
-  return ''
-})
 const adminSections = computed(() => [
-  { path: '/admin', label: '内容工作台' },
-  { path: '/admin/feedback', label: '汉化征集' },
-  { path: '/admin/announcement', label: t('siteAnnouncement.admin.title') },
-  { path: '/admin/settings', label: '后台设置' },
+  {
+    name: 'content-admin',
+    path: '/admin',
+    label: '内容工作台',
+    description: '草稿自动保存，可在左侧选择多个更改后统一发布。',
+  },
+  {
+    name: 'content-admin-feedback',
+    path: '/admin/feedback',
+    label: '汉化征集',
+    title: '汉化征集管理',
+  },
+  {
+    name: 'content-admin-announcement',
+    path: '/admin/announcement',
+    label: t('siteAnnouncement.admin.title'),
+    description: t('siteAnnouncement.admin.description'),
+  },
+  {
+    name: 'content-admin-settings',
+    path: '/admin/settings',
+    label: '后台设置',
+    description: '管理内容发布与登录安全。',
+  },
 ])
+const currentSection = computed(
+  () =>
+    adminSections.value.find((section) => section.name === route.name) ?? adminSections.value[0],
+)
+const { start: scheduleNoticeDismissal } = useTimeoutFn(() => (notice.value = ''), 6000, {
+  immediate: false,
+})
 const show = (message: string, kind: 'success' | 'error' = 'success') => {
   notice.value = message
   noticeKind.value = kind
-  if (noticeTimer) clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => {
-    notice.value = ''
-  }, 6000)
+  scheduleNoticeDismissal()
 }
 const editor = useContentEditor(show)
 const selectedType = computed(() =>
@@ -384,7 +396,7 @@ const libraryPages = computed(() =>
   editor.pages.value.map((page) =>
     page.id === editor.draft.id &&
     editor.draft.state === 'published' &&
-    ['dirty', 'saving', 'error', 'conflict'].includes(editor.saveState.value)
+    editor.hasPendingChanges.value
       ? {
           ...page,
           draftFrontmatter: currentFrontmatter.value,
@@ -666,10 +678,11 @@ function sessionExpired() {
     requestSso()
   }
 }
+useEventListener(defaultDocument, 'keydown', keydown)
+useEventListener('message', ssoMessage)
+useEventListener(defaultWindow, 'content-session-expired', sessionExpired)
+
 onMounted(async () => {
-  document.addEventListener('keydown', keydown)
-  window.addEventListener('message', ssoMessage)
-  window.addEventListener('content-session-expired', sessionExpired)
   try {
     const status = await getContentAuthStatus()
     needsSetup.value = status.needsSetup
@@ -688,11 +701,5 @@ onMounted(async () => {
   } finally {
     authChecked.value = true
   }
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', keydown)
-  window.removeEventListener('message', ssoMessage)
-  window.removeEventListener('content-session-expired', sessionExpired)
-  if (noticeTimer) clearTimeout(noticeTimer)
 })
 </script>

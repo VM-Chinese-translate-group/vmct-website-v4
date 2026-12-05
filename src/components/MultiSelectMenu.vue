@@ -77,9 +77,11 @@
 </template>
 
 <script setup lang="ts" generic="T extends string | number">
-import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import { defaultDocument, useEventListener } from '@vueuse/core'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { Icon } from '@/icons'
+import { handleListboxNavigation } from '@/utils/listboxKeyboard'
 
 const props = defineProps<{
   ariaLabel: string
@@ -166,22 +168,6 @@ function handleEscape(event: KeyboardEvent) {
 
 function handleOptionKeydown(event: KeyboardEvent, index: number) {
   switch (event.key) {
-    case 'ArrowDown':
-      event.preventDefault()
-      void focusOption((index + 1) % props.options.length)
-      break
-    case 'ArrowUp':
-      event.preventDefault()
-      void focusOption((index - 1 + props.options.length) % props.options.length)
-      break
-    case 'Home':
-      event.preventDefault()
-      void focusOption(0)
-      break
-    case 'End':
-      event.preventDefault()
-      void focusOption(props.options.length - 1)
-      break
     case ' ':
     case 'Enter':
       event.preventDefault()
@@ -196,6 +182,8 @@ function handleOptionKeydown(event: KeyboardEvent, index: number) {
         closeMenu(true)
       }
       break
+    default:
+      handleListboxNavigation(event, index, props.options.length, focusOption)
   }
 }
 
@@ -203,13 +191,17 @@ function handleFocusOut(event: FocusEvent) {
   if (!rootRef.value?.contains(event.relatedTarget as Node | null)) closeMenu()
 }
 
-function handleOutsidePointerDown(event: PointerEvent) {
+useEventListener(defaultDocument, 'pointerdown', (event) => {
   if (!rootRef.value?.contains(event.target as Node)) closeMenu()
-}
-
-function handleScroll(event: Event) {
-  if (!menuRef.value?.contains(event.target as Node)) closeMenu()
-}
+})
+useEventListener('resize', positionMenu)
+useEventListener(
+  'scroll',
+  (event) => {
+    if (!menuRef.value?.contains(event.target as Node)) closeMenu()
+  },
+  { capture: true },
+)
 
 watch(
   () => props.options,
@@ -221,14 +213,4 @@ watch(
     if (isOpen.value) void nextTick(positionMenu)
   },
 )
-onMounted(() => {
-  document.addEventListener('pointerdown', handleOutsidePointerDown)
-  window.addEventListener('resize', positionMenu)
-  window.addEventListener('scroll', handleScroll, true)
-})
-onUnmounted(() => {
-  document.removeEventListener('pointerdown', handleOutsidePointerDown)
-  window.removeEventListener('resize', positionMenu)
-  window.removeEventListener('scroll', handleScroll, true)
-})
 </script>

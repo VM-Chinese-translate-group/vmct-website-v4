@@ -104,7 +104,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useEventListener, useTimeoutFn } from '@vueuse/core'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
@@ -139,7 +140,6 @@ const resultsAreaRef = ref<HTMLElement | null>(null)
 const activeIndex = ref(-1)
 const searching = ref(false)
 const searchFailed = ref(false)
-let timer: ReturnType<typeof setTimeout> | undefined
 let searchRequestId = 0
 let indexRequest: ReturnType<typeof content.loadSearchIndex> | undefined
 
@@ -200,10 +200,9 @@ const performSearch = async () => {
   }
 }
 
-const onInput = () => {
-  clearTimeout(timer)
-  timer = setTimeout(performSearch, 150)
-}
+const { start: onInput, stop: cancelScheduledSearch } = useTimeoutFn(performSearch, 150, {
+  immediate: false,
+})
 
 const highlight = (text: string): HighlightPart[] => {
   const terms = [...new Set(keyword.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean))]
@@ -328,7 +327,7 @@ watch(
       searching.value = false
       searchFailed.value = false
       searchRequestId += 1
-      clearTimeout(timer)
+      cancelScheduledSearch()
     }
   },
   { immediate: true },
@@ -338,14 +337,9 @@ watch(currentLocale, () => {
   if (keyword.value) performSearch()
 })
 
-onMounted(() => {
-  window.addEventListener('keydown', onKeyDown)
-})
+useEventListener('keydown', onKeyDown)
 
 onUnmounted(() => {
   searchRequestId += 1
-  unlockBodyScroll()
-  window.removeEventListener('keydown', onKeyDown)
-  clearTimeout(timer)
 })
 </script>

@@ -15,42 +15,17 @@
     initial-focus=".download-question-input, .download-question-choices button, .download-action-footer .primary"
     @update:open="dismiss"
   >
-    <template v-if="dialog?.kind === 'correct'" #title>
-      <SuccessStatusIcon />
-      <span>{{ title }}</span>
-    </template>
-    <template v-if="dialog?.kind === 'wrong'" #title>
-      <ErrorStatusIcon />
+    <template v-if="dialog?.kind === 'correct' || dialog?.kind === 'wrong'" #title>
+      <StatusIcon :status="dialog.kind === 'correct' ? 'success' : 'error'" />
       <span>{{ title }}</span>
     </template>
     <template v-if="dialog">
-      <template v-if="dialog.kind === 'drive'">
-        <div class="download-options">
-          <DownloadOptionCard
-            icon="/imgs/svg/lanzou.svg"
-            :title="t('downloadModal.lanzouTitle')"
-            :description="t('downloadModal.lanzouDesc')"
-            :disabled="busy"
-            @select="chooseDrive('lanzou')"
-          />
-          <DownloadOptionCard
-            class="quark-option"
-            icon="/imgs/quark-drive.png"
-            :title="t('downloadModal.quarkTitle')"
-            :description="t('downloadModal.quarkDesc')"
-            :disabled="busy"
-            @select="chooseDrive('quark')"
-          />
-          <DownloadOptionCard
-            v-if="dialog.item.lazyLink"
-            icon="/imgs/lazy.png"
-            :title="t('downloadModal.lazyTitle')"
-            :description="t('downloadModal.lazyDesc')"
-            :disabled="busy"
-            @select="chooseDrive('lazy')"
-          />
-        </div>
-      </template>
+      <DownloadMethodGrid
+        v-if="dialog.kind === 'drive'"
+        :items="driveOptions"
+        :disabled="busy"
+        @select="chooseDrive($event.id)"
+      />
 
       <DownloadNotice
         v-if="dialog.kind === 'drive' || dialog.kind === 'protocol'"
@@ -154,11 +129,11 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/BaseDialog.vue'
-import SuccessStatusIcon from '@/components/SuccessStatusIcon.vue'
-import ErrorStatusIcon from '@/components/ErrorStatusIcon.vue'
+import StatusIcon from '@/components/StatusIcon.vue'
+import { getDownloadMethodIcon } from '@/data/downloadMethodIcons'
 import type { DownloadQuestion } from '@/types/downloadQuestion'
 import { useDownloadModal } from './useDownloadModal'
-import DownloadOptionCard from './DownloadOptionCard.vue'
+import DownloadMethodGrid from './DownloadMethodGrid.vue'
 import DownloadNotice from './DownloadNotice.vue'
 
 const props = defineProps<{
@@ -184,6 +159,19 @@ const {
   t,
   questions: props.questions,
   questionLoader: props.questionLoader,
+})
+const driveOptions = computed(() => {
+  const current = dialog.value
+  if (current?.kind !== 'drive') return []
+  const ids = ['lanzou', 'quark', 'lazy'] as const
+  return ids
+    .filter((id) => id !== 'lazy' || current.item.lazyLink)
+    .map((id) => ({
+      id,
+      icon: id === 'quark' ? '/imgs/quark-drive.png' : getDownloadMethodIcon(id),
+      name: t(`downloadModal.${id}Title`),
+      secondary: t(`downloadModal.${id}Desc`),
+    }))
 })
 const answerInput = ref<HTMLInputElement | null>(null)
 const questionActions = ref<HTMLDivElement | null>(null)

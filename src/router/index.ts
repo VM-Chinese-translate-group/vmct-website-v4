@@ -5,6 +5,7 @@ import DefaultLayout from '@/layout/DefaultLayout.vue'
 import type { createContentStore } from '@/content/store'
 
 const ContentAdmin = () => import('@/pages/admin/index.vue')
+const ResourceList = () => import('@/pages/ResourceList.vue')
 
 const routes: RouteRecordRaw[] = [
   {
@@ -12,8 +13,18 @@ const routes: RouteRecordRaw[] = [
     component: DefaultLayout,
     children: [
       { path: '', name: 'Home', component: () => import('@/layout/HomeLayout.vue') },
-      { path: 'modpacks', name: 'modpacks-list', component: () => import('@/pages/modpacks.vue') },
-      { path: 'map', name: 'map-list', component: () => import('@/pages/map.vue') },
+      {
+        path: 'modpacks',
+        name: 'modpacks-list',
+        component: ResourceList,
+        props: { showLoaderFilter: true },
+      },
+      {
+        path: 'map',
+        name: 'map-list',
+        component: ResourceList,
+        props: { showLoaderFilter: false },
+      },
       {
         path: 'admin',
         name: 'content-admin',

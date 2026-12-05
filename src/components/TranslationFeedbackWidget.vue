@@ -29,7 +29,7 @@
       aria-describedby="translation-feedback-widget-bubble"
       @click="openPage"
       @focus="handleFocus"
-      @blur="handleBlur"
+      @blur="handlePointerLeave"
     >
       <MinecraftPlayerModel
         :activity="activity"
@@ -53,8 +53,17 @@
 </template>
 
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  defaultWindow,
+  useDocumentVisibility,
+  useEventListener,
+  useMediaQuery,
+  useMounted,
+  useStorage,
+  useTimeoutFn,
+  whenever,
+} from '@vueuse/core'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -86,17 +95,22 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const isMobile = useMediaQuery('(max-width: 860px)')
-const storageReady = ref(false)
+const dismissed = useStorage<string | null>(DISMISSED_STORAGE_KEY, null, undefined, {
+  initOnMounted: true,
+  writeDefaults: false,
+  listenToStorageChanges: false,
+  onError: () => {},
+})
+const mounted = useMounted()
 const isFeedbackPage = computed(() => route.path === '/translation-feedback')
 const visible = computed(
   () =>
-    storageReady.value &&
+    mounted.value &&
     !isMobile.value &&
     !isAprilFoolsSkippedPath(route.path) &&
     !isFeedbackPage.value,
 )
-const dismissed = ref(false)
-const widgetVisible = computed(() => visible.value && !dismissed.value)
+const widgetVisible = computed(() => visible.value && dismissed.value !== '1')
 const widgetElement = ref<HTMLElement | null>(null)
 const dragging = ref(false)
 const suppressClick = ref(false)
@@ -111,21 +125,45 @@ const widgetMessages = computed(() => widgetCopy.value.messages.filter(Boolean))
 const idleActivities = ['walk', 'jump', 'point', 'cheer'] as const
 let idleActivityIndex = 0
 
-let bubbleTimer: number | undefined
-let idleTimer: number | undefined
-let activityTimer: number | undefined
-let scrollTimer: number | undefined
 let lastActivityAt = 0
 let lastEventAt = 0
 let lastScrollAt = 0
 
 const dragState = {
-  pointerId: -1,
   offsetX: 0,
   offsetY: 0,
   startX: 0,
   startY: 0,
 }
+const pointerId = ref<number | null>(null)
+const dragTarget = computed(() => (pointerId.value === null ? undefined : defaultWindow))
+
+let bubbleDuration = 4200
+const bubbleTimer = useTimeoutFn(
+  () => (bubbleVisible.value = false),
+  () => bubbleDuration,
+  {
+    immediate: false,
+  },
+)
+const idleTimer = useTimeoutFn(playIdleActivity, IDLE_DELAY, { immediate: false })
+const activityTimer = useTimeoutFn(
+  () => {
+    activity.value = 'idle'
+    activityRevision.value += 1
+  },
+  () => ACTIVITY_DURATION[activity.value],
+  { immediate: false },
+)
+const scrollTimer = useTimeoutFn(
+  () => {
+    lastScrollAt = 0
+    resetIdleTimer()
+  },
+  SCROLL_SETTLE_DELAY,
+  { immediate: false },
+)
+const clickTimer = useTimeoutFn(() => (suppressClick.value = false), 0, { immediate: false })
 
 const widgetStyle = computed(() => {
   if (!position.value) return undefined
@@ -133,30 +171,19 @@ const widgetStyle = computed(() => {
   return { left: `${position.value.x}px`, right: 'auto', top: `${position.value.y}px` }
 })
 
-onMounted(() => {
-  window.addEventListener('resize', keepWidgetInViewport)
-  window.addEventListener('pointermove', handleUserActivity, { passive: true })
-  window.addEventListener('pointerdown', handleUserActivity, { passive: true })
-  window.addEventListener('keydown', handleUserActivity, { passive: true })
-  window.addEventListener('scroll', handleScroll, { passive: true })
-  window.addEventListener('online', handleOnline, { passive: true })
-  document.addEventListener('visibilitychange', handleVisibilityChange)
-
-  dismissed.value = readDismissedState()
-  storageReady.value = true
+useEventListener('resize', keepWidgetInViewport)
+useEventListener(defaultWindow, ['pointermove', 'pointerdown', 'keydown'], handleUserActivity, {
+  passive: true,
 })
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', keepWidgetInViewport)
-  window.removeEventListener('pointermove', handleUserActivity)
-  window.removeEventListener('pointerdown', handleUserActivity)
-  window.removeEventListener('keydown', handleUserActivity)
-  window.removeEventListener('scroll', handleScroll)
-  window.removeEventListener('online', handleOnline)
-  document.removeEventListener('visibilitychange', handleVisibilityChange)
-  clearTimers()
-  cancelDrag()
-})
+useEventListener('scroll', handleScroll, { passive: true })
+useEventListener('online', () => triggerEvent('cheer', true), { passive: true })
+useEventListener(dragTarget, 'pointermove', moveDrag, { passive: false })
+useEventListener(dragTarget, ['pointerup', 'pointercancel'], endDrag)
+const documentVisibility = useDocumentVisibility()
+whenever(
+  () => documentVisibility.value === 'visible',
+  () => triggerEvent('wave', true),
+)
 
 watch(widgetVisible, (isVisible) => {
   if (isVisible) {
@@ -178,14 +205,11 @@ watch(
       return
     }
 
-    triggerEvent('wave', ACTIVITY_DURATION.wave, true)
+    triggerEvent('wave', true)
   },
 )
 
-function showBubble(
-  nextActivity: WidgetActivity | null = 'wave',
-  duration = ACTIVITY_DURATION.wave,
-) {
+function showBubble(nextActivity: WidgetActivity | null = 'wave') {
   const configuredMessages = widgetMessages.value
   if (messageCount.value === 0) {
     bubbleText.value = widgetCopy.value.first
@@ -198,12 +222,14 @@ function showBubble(
 
   messageCount.value += 1
   bubbleVisible.value = true
-  window.clearTimeout(bubbleTimer)
-  bubbleTimer = window.setTimeout(() => {
-    bubbleVisible.value = false
-  }, 4200)
+  hideBubbleAfter(4200)
 
-  if (nextActivity) setActivity(nextActivity, duration)
+  if (nextActivity) setActivity(nextActivity)
+}
+
+function hideBubbleAfter(duration: number) {
+  bubbleDuration = duration
+  bubbleTimer.start()
 }
 
 function handlePointerEnter() {
@@ -213,20 +239,13 @@ function handlePointerEnter() {
 }
 
 function handlePointerLeave() {
-  window.clearTimeout(bubbleTimer)
-  bubbleTimer = window.setTimeout(() => {
-    bubbleVisible.value = false
-  }, 1600)
+  hideBubbleAfter(1600)
   resetIdleTimer()
 }
 
 function handleFocus() {
-  showBubble('cheer', ACTIVITY_DURATION.cheer)
+  showBubble('cheer')
   resetIdleTimer()
-}
-
-function handleBlur() {
-  handlePointerLeave()
 }
 
 function handleUserActivity() {
@@ -240,104 +259,62 @@ function handleUserActivity() {
 }
 
 function handleScroll() {
+  if (!widgetVisible.value) return
   handleUserActivity()
   const now = Date.now()
 
   if (now - lastScrollAt >= SCROLL_THROTTLE) {
     lastScrollAt = now
-    triggerEvent('walk', ACTIVITY_DURATION.walk)
+    triggerEvent('walk')
   }
 
-  window.clearTimeout(scrollTimer)
-  scrollTimer = window.setTimeout(() => {
-    lastScrollAt = 0
-    resetIdleTimer()
-  }, SCROLL_SETTLE_DELAY)
+  scrollTimer.start()
 }
 
-function handleVisibilityChange() {
-  if (document.visibilityState === 'visible') {
-    triggerEvent('wave', ACTIVITY_DURATION.wave, true)
-  }
-}
-
-function handleOnline() {
-  triggerEvent('cheer', ACTIVITY_DURATION.cheer, true)
-}
-
-function triggerEvent(nextActivity: WidgetActivity, duration: number, withBubble = false) {
+function triggerEvent(nextActivity: WidgetActivity, withBubble = false) {
   if (!widgetVisible.value || dragging.value) return
 
   const now = Date.now()
   if (now - lastEventAt < EVENT_COOLDOWN) return
 
   lastEventAt = now
-  if (withBubble) showBubble(nextActivity, duration)
-  else setActivity(nextActivity, duration)
+  if (withBubble) showBubble(nextActivity)
+  else setActivity(nextActivity)
   resetIdleTimer()
 }
 
 function resetIdleTimer() {
-  window.clearTimeout(idleTimer)
-  if (!widgetVisible.value) return
-
-  idleTimer = window.setTimeout(() => {
-    const nextActivity = idleActivities[idleActivityIndex]
-    idleActivityIndex = (idleActivityIndex + 1) % idleActivities.length
-    showBubble(null)
-    setActivity(nextActivity, ACTIVITY_DURATION[nextActivity])
-    resetIdleTimer()
-  }, IDLE_DELAY)
+  if (widgetVisible.value) idleTimer.start()
+  else idleTimer.stop()
 }
 
-function setActivity(nextActivity: WidgetActivity, duration: number) {
+function playIdleActivity() {
+  const nextActivity = idleActivities[idleActivityIndex]
+  idleActivityIndex = (idleActivityIndex + 1) % idleActivities.length
+  showBubble(nextActivity)
+  resetIdleTimer()
+}
+
+function setActivity(nextActivity: WidgetActivity) {
   activity.value = nextActivity
   activityRevision.value += 1
-  window.clearTimeout(activityTimer)
-  activityTimer = window.setTimeout(() => {
-    activity.value = 'idle'
-    activityRevision.value += 1
-  }, duration)
+  activityTimer.start()
 }
 
 function clearTimers() {
-  window.clearTimeout(bubbleTimer)
-  window.clearTimeout(idleTimer)
-  window.clearTimeout(activityTimer)
-  window.clearTimeout(scrollTimer)
+  bubbleTimer.stop()
+  idleTimer.stop()
+  activityTimer.stop()
+  scrollTimer.stop()
   lastScrollAt = 0
 }
 
-function readDismissedState() {
-  try {
-    return window.localStorage.getItem(DISMISSED_STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
 function dismissWidget() {
-  dismissed.value = true
-  bubbleVisible.value = false
-  activity.value = 'idle'
-  clearTimers()
-  cancelDrag()
-
-  try {
-    window.localStorage.setItem(DISMISSED_STORAGE_KEY, '1')
-  } catch {
-    // Private browsing may disable localStorage; the in-memory dismissal still works.
-  }
+  dismissed.value = '1'
 }
 
 function restoreWidget() {
-  dismissed.value = false
-
-  try {
-    window.localStorage.removeItem(DISMISSED_STORAGE_KEY)
-  } catch {
-    // Ignore storage failures and keep the widget available for this session.
-  }
+  dismissed.value = null
 }
 
 function openPage() {
@@ -356,19 +333,15 @@ function startDrag(event: PointerEvent) {
   if (!element) return
 
   const bounds = element.getBoundingClientRect()
-  stopPointerTracking()
-  dragState.pointerId = event.pointerId
+  pointerId.value = event.pointerId
   dragState.offsetX = event.clientX - bounds.left
   dragState.offsetY = event.clientY - bounds.top
   dragState.startX = event.clientX
   dragState.startY = event.clientY
-  window.addEventListener('pointermove', moveDrag, { passive: false })
-  window.addEventListener('pointerup', endDrag)
-  window.addEventListener('pointercancel', endDrag)
 }
 
 function moveDrag(event: PointerEvent) {
-  if (event.pointerId !== dragState.pointerId) return
+  if (event.pointerId !== pointerId.value) return
 
   if (!dragging.value) {
     const distance = Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY)
@@ -404,32 +377,23 @@ function moveDrag(event: PointerEvent) {
 }
 
 function endDrag(event: PointerEvent) {
-  if (event.pointerId !== dragState.pointerId) return
+  if (event.pointerId !== pointerId.value) return
 
-  stopPointerTracking()
+  pointerId.value = null
   if (dragging.value) {
     dragging.value = false
-    triggerEvent('cheer', ACTIVITY_DURATION.cheer)
-    window.setTimeout(() => {
-      suppressClick.value = false
-    }, 0)
+    triggerEvent('cheer')
+    clickTimer.start()
   } else {
     suppressClick.value = false
   }
-  dragState.pointerId = -1
-}
-
-function stopPointerTracking() {
-  window.removeEventListener('pointermove', moveDrag)
-  window.removeEventListener('pointerup', endDrag)
-  window.removeEventListener('pointercancel', endDrag)
 }
 
 function cancelDrag() {
-  stopPointerTracking()
+  pointerId.value = null
+  clickTimer.stop()
   dragging.value = false
   suppressClick.value = false
-  dragState.pointerId = -1
 }
 
 function keepWidgetInViewport() {
