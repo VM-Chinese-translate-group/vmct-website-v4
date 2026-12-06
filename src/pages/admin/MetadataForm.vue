@@ -72,23 +72,21 @@
       <label v-if="pageKind !== 'document'" class="cms-label vm-admin-metadata-cms-label">
         {{ $t('DownloadCards.status') }}
         <SelectMenu
-          :model-value="model.statusType"
+          v-model="model.statusType"
           :options="statusOptions"
           :ariaLabel="$t('DownloadCards.status')"
           variant="flat"
           class="[--select-width:100%] [--select-menu-min-width:100%]"
-          @update:model-value="model.statusType = $event"
         />
       </label>
       <label v-if="pageKind !== 'document'" class="cms-label vm-admin-metadata-cms-label">
         {{ $t('pack.loader') }}
         <SelectMenu
-          :model-value="model.loader"
+          v-model="model.loader"
           :options="loaderOptions"
           :ariaLabel="$t('pack.loader')"
           variant="flat"
           class="[--select-width:100%] [--select-menu-min-width:100%]"
-          @update:model-value="model.loader = $event"
         />
       </label>
       <label v-if="pageKind !== 'document'" class="cms-label vm-admin-metadata-cms-label">
@@ -259,16 +257,17 @@
   </section>
 </template>
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
 import SelectMenu from '@/components/SelectMenu.vue'
+import { getRelatedLinkIcon } from '@/data/relatedLinks'
 import type { ContentLink, ContentMetadata } from './types'
 import { LINK_OPTIONS, LOADER_OPTIONS, STATUS_OPTIONS } from './contentConfig'
 const model = defineModel<ContentMetadata>({ required: true })
 const props = defineProps<{ pageKind: 'document' | 'modpack' | 'map'; isNew?: boolean }>()
 const { t } = useI18n()
-const authorsLinksDetails = ref<HTMLDetailsElement | null>(null)
+const authorsLinksDetails = useTemplateRef('authorsLinksDetails')
 
 watch(
   () => props.isNew,
@@ -307,6 +306,7 @@ const linkOptions = computed(() =>
   LINK_OPTIONS.map(({ value, label, labelKey }) => ({
     value,
     label: labelKey === undefined ? label : t(labelKey),
+    icon: value === '__custom__' ? 'lucide:link' : getRelatedLinkIcon(value),
   })),
 )
 function selectedLinkPlatform(id: string) {

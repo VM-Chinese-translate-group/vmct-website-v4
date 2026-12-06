@@ -5,6 +5,7 @@
     :class="{ open: isOpen, flat: variant === 'flat' }"
   >
     <button
+      ref="triggerRef"
       type="button"
       class="select-menu-trigger flex items-center justify-between box-border w-full h-[38px] gap-[10px] p-[0_11px_0_12px] text-[var(--text-1)] appearance-none font-inherit [font-weight:inherit] [line-height:inherit] text-[14px] text-left cursor-pointer [background:var(--bg-alt)] [border:1px_solid_var(--switcher-border)] rounded-lg [transition:border-color_0.15s_ease,_box-shadow_0.15s_ease,_background-color_0.15s_ease] [.select-menu.flat_&]:[box-shadow:none]! [.select-menu.flat_&]:[background-image:none]! [.select-menu.flat_&:focus-visible]:[box-shadow:none]! [.select-menu.flat_&:focus-visible]:[background-image:none]! [.select-menu.flat_&:focus-visible]:[outline:2px_solid_var(--info-1)]! [.select-menu.flat_&:focus-visible]:[outline-offset:2px] [.select-menu.flat.open_&]:[box-shadow:none]! [.select-menu.flat.open_&]:[background-image:none]! hover:border-[color-mix(in_srgb,_var(--btn-primary-bg)_55%,_var(--switcher-border))] focus-visible:[outline:none] focus-visible:border-[var(--btn-primary-bg)] focus-visible:[box-shadow:0_0_0_2px_var(--nav-shadow)] [.open_&]:[outline:none] [.open_&]:border-[var(--btn-primary-bg)] [.open_&]:[box-shadow:0_0_0_2px_var(--nav-shadow)] motion-reduce:[transition:none]"
       :class="[
@@ -15,6 +16,7 @@
       ]"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
+      :aria-controls="isOpen ? menuId : undefined"
       :aria-label="ariaLabel"
       @click="toggleMenu"
       @keydown.down.prevent="openMenu('selected')"
@@ -50,6 +52,8 @@
     <Transition name="select-menu-pop">
       <div
         v-if="isOpen"
+        :id="menuId"
+        ref="menuRef"
         class="select-menu-options absolute [top:calc(100%_+_6px)] [right:0] box-border w-[max(100%,_var(--select-menu-min-width,_180px))] p-[5px] overflow-hidden [background:var(--bg-alt)] [border:1px_solid_var(--switcher-border)] rounded-lg [box-shadow:var(--switcher-shadow)]"
         role="listbox"
         :aria-label="ariaLabel"
@@ -100,7 +104,7 @@
 
 <script setup lang="ts" generic="T extends string | number">
 import { defaultDocument, useEventListener } from '@vueuse/core'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { Icon } from '@/icons'
 import { handleListboxNavigation } from '@/utils/listboxKeyboard'
 
@@ -121,7 +125,10 @@ const emit = defineEmits<{
   'update:modelValue': [value: T]
 }>()
 
-const rootRef = ref<HTMLElement | null>(null)
+const rootRef = useTemplateRef('rootRef')
+const triggerRef = useTemplateRef('triggerRef')
+const menuRef = useTemplateRef('menuRef')
+const menuId = `select-${useId()}`
 const isOpen = ref(false)
 const hasOptionIcons = computed(() => props.options.some((option) => Boolean(option.icon)))
 
@@ -130,12 +137,13 @@ const selectedOption = computed(() =>
 )
 
 function getOptionElements() {
-  return Array.from(rootRef.value?.querySelectorAll<HTMLButtonElement>('.select-menu-option') ?? [])
+  return menuRef.value?.querySelectorAll<HTMLButtonElement>('.select-menu-option')
 }
 
 async function focusOption(index: number) {
   await nextTick()
   const optionElements = getOptionElements()
+  if (!optionElements?.length) return
   optionElements[Math.max(0, Math.min(index, optionElements.length - 1))]?.focus()
 }
 
@@ -151,9 +159,7 @@ function closeMenu({ restoreFocus = false } = {}) {
   if (!isOpen.value) return
   isOpen.value = false
   if (restoreFocus) {
-    void nextTick(() =>
-      rootRef.value?.querySelector<HTMLButtonElement>('.select-menu-trigger')?.focus(),
-    )
+    void nextTick(() => triggerRef.value?.focus())
   }
 }
 
@@ -178,6 +184,7 @@ function handleOptionKeydown(event: KeyboardEvent, index: number) {
       break
     default: {
       const options = getOptionElements()
+      if (!options?.length) return
       handleListboxNavigation(event, index, options.length, (nextIndex) => {
         options[nextIndex]?.focus()
       })

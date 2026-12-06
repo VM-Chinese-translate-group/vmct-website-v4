@@ -378,7 +378,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, reactive, shallowRef, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
 import SelectMenu from '@/components/SelectMenu.vue'
@@ -389,15 +389,10 @@ import { convertInlineText } from '@/utils/zhconv'
 import { usePageScrollLock } from '@/composables/usePageScrollLock'
 import type { ResourceItem } from '@/types/resource'
 
-const props = withDefaults(
-  defineProps<{
-    mods: ResourceItem[]
-    showLoaderFilter?: boolean
-  }>(),
-  {
-    showLoaderFilter: true,
-  },
-)
+const { mods, showLoaderFilter = true } = defineProps<{
+  mods: ResourceItem[]
+  showLoaderFilter?: boolean
+}>()
 
 const { locale, t } = useI18n()
 const currentLocale = computed(() => locale.value)
@@ -420,7 +415,7 @@ const openGroups = reactive({
 })
 const { lock: lockPageScroll, unlock: unlockPageScroll } = usePageScrollLock()
 
-const searchIndexTW = ref<Record<string, { name: string; desc: string }>>({})
+const searchIndexTW = shallowRef<Record<string, { name: string; desc: string }>>({})
 const convertedDisplayData = ref<Record<string, { name: string; desc: string; status: string }>>({})
 let searchIndexRequestId = 0
 let displayTranslationRequestId = 0
@@ -488,7 +483,7 @@ const makeOptions = (
 
 const mcVersionOptions = computed(() =>
   makeOptions(
-    props.mods.flatMap((mod) => getMcTokens(mod)),
+    mods.flatMap((mod) => getMcTokens(mod)),
     (value) => value,
   ),
 )
@@ -503,14 +498,14 @@ const visibleMcVersionOptions = computed(() =>
 
 const loaderOptions = computed(() =>
   makeOptions(
-    props.mods.map((mod) => getLoaderValue(mod)),
+    mods.map((mod) => getLoaderValue(mod)),
     (value) => getLoaderText(value),
   ),
 )
 
 const statusOptions = computed(() =>
   makeOptions(
-    props.mods.map((mod) => getStatusValue(mod)),
+    mods.map((mod) => getStatusValue(mod)),
     (value) => getStatusText(value),
   ).reverse(),
 )
@@ -518,7 +513,7 @@ const statusOptions = computed(() =>
 const activeFilterCount = computed(
   () =>
     selectedMcVersions.value.length +
-    (props.showLoaderFilter ? selectedLoaders.value.length : 0) +
+    (showLoaderFilter ? selectedLoaders.value.length : 0) +
     selectedStatuses.value.length,
 )
 
@@ -581,7 +576,7 @@ async function initSearchIndex() {
   const requestId = ++searchIndexRequestId
   const nextSearchIndex: Record<string, { name: string; desc: string }> = {}
 
-  for (const mod of props.mods) {
+  for (const mod of mods) {
     const [nameTW, descTW] = await Promise.all([
       convertInlineText(getSearchableName(mod), 'zh-TW'),
       convertInlineText(mod.description || '', 'zh-TW'),
@@ -626,7 +621,7 @@ async function refreshDisplayTranslations() {
 const filteredMods = computed(() => {
   const term = searchQuery.value.toLowerCase().trim()
 
-  return props.mods
+  return mods
     .filter((mod) => {
       if (selectedMcVersions.value.length) {
         const tokens = getMcTokens(mod).map((item) => item.toLowerCase())
@@ -636,7 +631,7 @@ const filteredMods = computed(() => {
       }
 
       if (
-        props.showLoaderFilter &&
+        showLoaderFilter &&
         selectedLoaders.value.length &&
         !selectedLoaders.value.includes(getLoaderValue(mod))
       ) {
@@ -666,7 +661,6 @@ const filteredMods = computed(() => {
 
       return matchOriginal || matchTW
     })
-    .slice()
     .sort(compareMods)
 })
 
@@ -743,7 +737,7 @@ onMounted(() => {
 })
 
 watch(
-  () => props.mods,
+  () => mods,
   () => {
     void initSearchIndex()
   },
@@ -766,9 +760,9 @@ watch(
 )
 
 watch(
-  () => props.showLoaderFilter,
-  (showLoaderFilter) => {
-    if (!showLoaderFilter) selectedLoaders.value = []
+  () => showLoaderFilter,
+  (enabled) => {
+    if (!enabled) selectedLoaders.value = []
   },
 )
 

@@ -18,7 +18,9 @@
               v-model="keyword"
               class="flex-1 border-none bg-transparent px-3 py-5 text-[1.1rem] text-[var(--search-input-text)] outline-none"
               :placeholder="$t('search.placeholder')"
-              aria-controls="site-search-results"
+              :aria-controls="resultsId"
+              :aria-expanded="visible"
+              :aria-activedescendant="activeIndex >= 0 ? `${resultsId}-${activeIndex}` : undefined"
               aria-autocomplete="list"
               aria-keyshortcuts="Escape"
               role="combobox"
@@ -33,7 +35,7 @@
           </div>
 
           <div
-            id="site-search-results"
+            :id="resultsId"
             ref="resultsAreaRef"
             class="results-area [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-thumb]:[background:var(--switcher-border)] [&::-webkit-scrollbar-thumb]:rounded-[10px] overflow-y-auto overscroll-contain p-2"
             role="listbox"
@@ -49,6 +51,7 @@
               <div
                 v-for="(item, index) in results"
                 :key="item.url"
+                :id="`${resultsId}-${index}`"
                 :data-result-index="index"
                 :class="[
                   'group mb-0.5 flex cursor-pointer items-center rounded-2 px-4 py-[0.85rem] transition-colors duration-150 hover:bg-[var(--search-row-hover)]',
@@ -105,7 +108,7 @@
 
 <script setup lang="ts">
 import { useEventListener, useTimeoutFn } from '@vueuse/core'
-import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted, useId, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
@@ -135,8 +138,9 @@ const { lock: lockBodyScroll, unlock: unlockBodyScroll } = usePageScrollLock()
 
 const keyword = ref('')
 const results = ref<SearchResult[]>([])
-const inputRef = ref<HTMLInputElement | null>(null)
-const resultsAreaRef = ref<HTMLElement | null>(null)
+const inputRef = useTemplateRef('inputRef')
+const resultsAreaRef = useTemplateRef('resultsAreaRef')
+const resultsId = `site-search-results-${useId()}`
 const activeIndex = ref(-1)
 const searching = ref(false)
 const searchFailed = ref(false)

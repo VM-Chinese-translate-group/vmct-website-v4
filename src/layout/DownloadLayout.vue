@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, provide, watch, nextTick } from 'vue'
+import { computed, ref, provide, watch, nextTick, useTemplateRef } from 'vue'
 import { Icon } from '@/icons'
 import { useI18n } from 'vue-i18n'
 import { convertMarkdownContainers } from '@/utils/zhconv'
@@ -160,12 +160,10 @@ const props = defineProps({
 })
 
 const { t, locale } = useI18n()
-const contentRef = ref<HTMLElement | null>(null)
+const contentRef = useTemplateRef('contentRef')
 const downloadMethods = ref<DownloadMethodItem[]>([])
 const downloadModalVisible = ref(false)
-const downloadModalRef = ref<{
-  activateDownload: (item: DownloadMethodItem) => void
-} | null>(null)
+const downloadModalRef = useTemplateRef('downloadModalRef')
 provide(DOWNLOAD_METHODS_REGISTRAR, (methods) => {
   downloadMethods.value = methods
 })

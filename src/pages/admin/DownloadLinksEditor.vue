@@ -242,6 +242,7 @@ import { Icon } from '@/icons'
 import SelectMenu from '@/components/SelectMenu.vue'
 import { getDownloads, saveDownloads, type DownloadConfiguration } from '@/api/contentAdmin'
 import type { DownloadMethodSource } from '@/components/DownloadPage/downloadMethods'
+import { getDownloadMethodIcon } from '@/data/downloadMethodIcons'
 const props = defineProps<{ pageId: string }>()
 const { t } = useI18n()
 const config = ref<DownloadConfiguration>({ methods: [], version: 0 })
@@ -260,6 +261,7 @@ const platforms = computed(() => [
   },
   { value: 'lazy', label: t('downloadModal.lazyTitle'), icon: 'lucide:folder-down' },
   { value: 'lanzou', label: t('downloadModal.lanzouTitle'), icon: '/imgs/svg/lanzou.svg' },
+  { value: 'quark', label: t('downloadModal.quarkTitle'), icon: getDownloadMethodIcon('quark') },
   { value: 'baidu-drive', label: '百度网盘', icon: '/imgs/svg/baidu-drive.svg' },
   { value: 'curseforge', label: 'CurseForge', icon: '/imgs/svg/curseforge.svg' },
   { value: 'mediafire', label: 'MediaFire', icon: '/imgs/svg/mediafire.svg' },

@@ -1,9 +1,9 @@
 <template>
   <a
-    :href="isExternal ? link : withBase(link)"
+    :href="link || ''"
     :target="isExternal ? '_blank' : '_self'"
     class="card relative m-0 box-border flex h-full min-h-[112px] w-full flex-row items-center overflow-hidden border-none rounded-[var(--link-radius)] bg-[var(--bg-soft)]! text-[var(--text-1)]! no-underline! transition-[background-color,transform] duration-200 ease-[ease] hover:-translate-y-0.5 hover:bg-[var(--link-bg-hover)]! hover:no-underline!"
-    :title="title"
+    :title
   >
     <Icon
       v-if="isExternal"
@@ -46,42 +46,10 @@ interface CardProps {
   link?: string
 }
 
-const props = withDefaults(defineProps<CardProps>(), {
-  desc: '',
-  logo: '',
-  link: '',
-})
+const { desc = '', logo = '', link = '' } = defineProps<CardProps>()
 
-const BASE = ''
-
-function withBase(url: string) {
-  if (!url) return ''
-  if (/^https?:\/\//.test(url)) return url
-  return BASE + url
-}
-
-function isLinkExternal(url: string) {
-  return /^https?:\/\//.test(url)
-}
-
-function isRelativeLink(url: string) {
-  return !/^https?:\/\//.test(url)
-}
-
-const isExternal = computed(() => isLinkExternal(props.link))
-
-const logoLink = computed(() => {
-  if (props.logo === '') {
-    return withBase('/imgs/missing.png')
-  }
-
-  return isRelativeLink(props.logo) ? withBase(props.logo) : props.logo
-})
-
+const isExternal = computed(() => /^https?:\/\//.test(link))
+const logoLink = computed(() => (logo === '' ? '/imgs/missing.png' : logo))
 const logoMissing = computed(() => logoLink.value === 'no-logo')
-
-const descText = computed(() => {
-  if (props.desc) return props.desc
-  return props.link || ''
-})
+const descText = computed(() => desc || link || '')
 </script>

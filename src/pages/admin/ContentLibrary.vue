@@ -149,13 +149,12 @@ import { parseMetadata, type PageKind } from './types'
 const props = defineProps<{
   pages: ContentPageSummary[]
   selectedId: string
-  selectedChanges: string[]
   busy: boolean
 }>()
+const selectedChanges = defineModel<string[]>('selectedChanges', { required: true })
 const emit = defineEmits<{
   open: [id: string]
   new: [kind: PageKind]
-  'update:selectedChanges': [ids: string[]]
   'publish-selected': []
   discard: [id: string]
 }>()
@@ -189,17 +188,17 @@ const changedPages = computed(() =>
 const allChangesSelected = computed(
   () =>
     changedPages.value.length > 0 &&
-    changedPages.value.every((page) => props.selectedChanges.includes(page.id)),
+    changedPages.value.every((page) => selectedChanges.value.includes(page.id)),
 )
 function toggleChange(id: string) {
-  const selected = new Set(props.selectedChanges)
+  const selected = new Set(selectedChanges.value)
   if (selected.has(id)) selected.delete(id)
   else selected.add(id)
-  emit('update:selectedChanges', [...selected])
+  selectedChanges.value = [...selected]
 }
 function toggleAllChanges() {
   const changedIds = changedPages.value.map((page) => page.id)
-  emit('update:selectedChanges', allChangesSelected.value ? [] : changedIds)
+  selectedChanges.value = allChangesSelected.value ? [] : changedIds
 }
 function create(kind: PageKind) {
   newMenuOpen.value = false

@@ -13,15 +13,11 @@
     <DownloadNotice show-title :has-install-guide="hasInstallGuide" />
   </BaseDialog>
   <DownloadMethodGrid v-else :items="items || []" @select="activateDownload" />
-  <DownloadActionDialog
-    ref="actionDialog"
-    :questions="questions"
-    :question-loader="questionLoader"
-  />
+  <DownloadActionDialog ref="actionDialog" :questions :question-loader="questionLoader" />
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import BaseDialog from '@/components/BaseDialog.vue'
@@ -31,21 +27,18 @@ import DownloadNotice from './DownloadNotice.vue'
 import type { DownloadMethodItem } from './downloadMethods'
 import type { DownloadQuestion } from '@/types/downloadQuestion'
 
-const props = withDefaults(
-  defineProps<{
-    items?: DownloadMethodItem[]
-    questions?: DownloadQuestion[]
-    questionLoader?: (() => Promise<DownloadQuestion[]>) | null
-    visible?: boolean
-  }>(),
-  { visible: undefined },
-)
+const { visible = undefined } = defineProps<{
+  items?: DownloadMethodItem[]
+  questions?: DownloadQuestion[]
+  questionLoader?: (() => Promise<DownloadQuestion[]>) | null
+  visible?: boolean
+}>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const route = useRoute()
 const hasInstallGuide = computed(() => route.path.startsWith('/modpacks/'))
-const isDialog = computed(() => props.visible !== undefined)
-const actionDialog = ref<InstanceType<typeof DownloadActionDialog> | null>(null)
+const isDialog = computed(() => visible !== undefined)
+const actionDialog = useTemplateRef('actionDialog')
 let selectedDownload: DownloadMethodItem | null = null
 
 const activateDownload = (item: DownloadMethodItem) => actionDialog.value?.activateDownload(item)

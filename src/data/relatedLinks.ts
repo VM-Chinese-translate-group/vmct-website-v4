@@ -27,6 +27,7 @@ const relatedLinkIcons: Record<string, string> = {
   paratranz: '/imgs/svg/paratranz.svg',
   modrinth: '/imgs/svg/modrinth.svg',
   minecraftmaps: '/imgs/svg/minecraftmaps.ico',
+  planetminecraft: '/imgs/svg/planetminecraft.svg',
   xisumavoid: '/imgs/svg/xisumavoid.ico',
 }
 
@@ -47,6 +48,9 @@ export const sharedRelatedLinks: Record<string, SharedRelatedLink> = {
   },
 }
 
+export const getRelatedLinkIcon = (id: string) =>
+  sharedRelatedLinks[id]?.icon || relatedLinkIcons[id]
+
 export const resolveRelatedLink = (
   item: RelatedLinkInput,
   translate: (key: string) => string,
@@ -59,6 +63,6 @@ export const resolveRelatedLink = (
     text:
       item.text || sharedLink?.text || (sharedLink?.textKey ? translate(sharedLink.textKey) : ''),
     link: item.link || sharedLink?.getLink?.(item) || sharedLink?.link || '',
-    icon: sharedLink?.icon || relatedLinkIcons[id],
+    icon: getRelatedLinkIcon(id),
   }
 }

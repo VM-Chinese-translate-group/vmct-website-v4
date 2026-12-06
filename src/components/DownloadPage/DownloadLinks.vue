@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { useUrlSearchParams } from '@vueuse/core'
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, onWatcherCleanup, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DownloadModal from '@/components/DownloadPage/DownloadModal.vue'
 import {
@@ -17,14 +17,7 @@ import {
   type DownloadMethodSource,
 } from '@/components/DownloadPage/downloadMethods'
 
-const props = withDefaults(
-  defineProps<{
-    methods?: DownloadMethodSource[]
-  }>(),
-  {
-    methods: () => [],
-  },
-)
+const { methods = [] } = defineProps<{ methods?: DownloadMethodSource[] }>()
 
 const params = useUrlSearchParams('history')
 const registerDownloadMethods = inject(DOWNLOAD_METHODS_REGISTRAR, null)
@@ -33,39 +26,44 @@ const storedMethods = ref<DownloadMethodSource[]>([])
 const loadError = ref('')
 const isProject = computed(() => /^\/(modpacks|map|maps)\//.test(route.path))
 const downloadMethods = computed(() =>
-  getPageDownloadMethods(isProject.value ? storedMethods.value : props.methods),
+  getPageDownloadMethods(isProject.value ? storedMethods.value : methods),
 )
-let requestNumber = 0
 watch(
   () => route.path,
   async (path) => {
     if (typeof window === 'undefined' || !isProject.value) return
-    const number = ++requestNumber
+    const controller = new AbortController()
+    const { signal } = controller
+    onWatcherCleanup(() => controller.abort())
     storedMethods.value = []
     loadError.value = ''
     try {
-      const response = await fetch('/api/content/downloads?path=' + encodeURIComponent(path))
+      const response = await fetch('/api/content/downloads?path=' + encodeURIComponent(path), {
+        signal,
+      })
       if (!response.ok) throw new Error('下载链接加载失败')
       const data = await response.json()
-      let methods: DownloadMethodSource[] = data.methods
+      if (signal.aborted) return
+      let pageMethods: DownloadMethodSource[] = data.methods
       // VMPM controls the lazy entry; cloud links remain managed by the CMS.
       const lazyResponse = await fetch(
         '/download-catalog/lazy?sourceId=' + encodeURIComponent(data.pageId),
+        { signal },
       )
       if (lazyResponse.ok) {
         const lazy = await lazyResponse.json()
         if (lazy.configured) {
-          methods = methods
+          pageMethods = pageMethods
             .filter((method) => method.id?.toLowerCase() !== 'lazy')
             .map(({ lazyLink, ...method }) => method)
-          if (lazy.link) methods.push({ id: 'lazy', link: lazy.link })
+          if (lazy.link) pageMethods.push({ id: 'lazy', link: lazy.link })
         }
       } else if (lazyResponse.status !== 404) throw new Error('懒汉下载配置加载失败')
-      if (number !== requestNumber) return
-      storedMethods.value = methods
-      downloadJump(getPageDownloadMethods(methods))
+      if (signal.aborted) return
+      storedMethods.value = pageMethods
+      downloadJump(downloadMethods.value)
     } catch (error) {
-      if (number === requestNumber)
+      if (!signal.aborted)
         loadError.value = error instanceof Error ? error.message : '下载链接加载失败'
     }
   },
@@ -98,7 +96,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  requestNumber++
   registerDownloadMethods?.([])
 })
 </script>

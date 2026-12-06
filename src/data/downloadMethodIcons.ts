@@ -9,6 +9,7 @@ const downloadMethodIcons: Record<string, string> = {
   lanzou: '/imgs/svg/lanzou.svg',
   lazy: '/imgs/lazy.png',
   mediafire: '/imgs/svg/mediafire.svg',
+  quark: '/imgs/quark-drive.png',
   'quark-lanzou': vmLogoIcon,
 }
 

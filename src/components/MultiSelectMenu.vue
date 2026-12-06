@@ -78,7 +78,7 @@
 
 <script setup lang="ts" generic="T extends string | number">
 import { defaultDocument, useEventListener } from '@vueuse/core'
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { Icon } from '@/icons'
 import { handleListboxNavigation } from '@/utils/listboxKeyboard'
@@ -90,9 +90,9 @@ const props = defineProps<{
   options: readonly { label: string; value: T }[]
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: T[]] }>()
-const rootRef = ref<HTMLElement | null>(null)
-const triggerRef = ref<HTMLButtonElement | null>(null)
-const menuRef = ref<HTMLElement | null>(null)
+const rootRef = useTemplateRef('rootRef')
+const triggerRef = useTemplateRef('triggerRef')
+const menuRef = useTemplateRef('menuRef')
 const isOpen = ref(false)
 const menuStyle = ref<CSSProperties>({})
 const menuId = `${useId()}-options`

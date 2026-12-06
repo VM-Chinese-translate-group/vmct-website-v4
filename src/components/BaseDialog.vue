@@ -78,9 +78,9 @@ import {
   nextTick,
   onBeforeMount,
   onBeforeUnmount,
-  ref,
   useId,
   useSlots,
+  useTemplateRef,
   watch,
 } from 'vue'
 import { Icon } from '@/icons'
@@ -89,34 +89,35 @@ import { useDialogLayer } from '@/composables/useDialogLayer'
 defineOptions({ inheritAttrs: false })
 type CloseReason = 'close-button' | 'escape' | 'backdrop' | 'action'
 
-const props = withDefaults(
-  defineProps<{
-    open: boolean
-    title: string
-    closeLabel: string
-    id?: string
-    description?: string
-    width?: string
-    placement?: 'center' | 'end'
-    as?: 'section' | 'form'
-    role?: 'dialog' | 'alertdialog'
-    showClose?: boolean
-    closeOnEscape?: boolean
-    closeOnBackdrop?: boolean
-    initialFocus?: string
-    returnFocus?: string
-  }>(),
-  {
-    description: '',
-    width: '550px',
-    placement: 'center',
-    as: 'section',
-    role: 'dialog',
-    showClose: true,
-    closeOnEscape: true,
-    closeOnBackdrop: true,
-  },
-)
+const {
+  open,
+  id,
+  description = '',
+  width = '550px',
+  placement = 'center',
+  as = 'section',
+  role = 'dialog',
+  showClose = true,
+  closeOnEscape = true,
+  closeOnBackdrop = true,
+  initialFocus,
+  returnFocus,
+} = defineProps<{
+  open: boolean
+  title: string
+  closeLabel: string
+  id?: string
+  description?: string
+  width?: string
+  placement?: 'center' | 'end'
+  as?: 'section' | 'form'
+  role?: 'dialog' | 'alertdialog'
+  showClose?: boolean
+  closeOnEscape?: boolean
+  closeOnBackdrop?: boolean
+  initialFocus?: string
+  returnFocus?: string
+}>()
 const emit = defineEmits<{
   'update:open': [open: boolean]
   close: [reason: CloseReason]
@@ -125,15 +126,15 @@ const emit = defineEmits<{
 }>()
 const slots = useSlots()
 const generatedId = `dialog-${useId()}`
-const dialogId = computed(() => props.id || generatedId)
+const dialogId = computed(() => id || generatedId)
 const titleId = computed(() => `${dialogId.value}-title`)
 const descriptionId = computed(() => `${dialogId.value}-description`)
-const panelRef = ref<HTMLElement | null>(null)
-const closeButtonRef = ref<HTMLButtonElement | null>(null)
+const panelRef = useTemplateRef<HTMLElement>('panelRef')
+const closeButtonRef = useTemplateRef('closeButtonRef')
 const { isTop, zIndex, activate, deactivate } = useDialogLayer()
 const mounted = useMounted()
 // Apply stack isolation after hydration; initially-open SSR markup must remain interactive.
-const inactive = computed(() => !props.open || (mounted.value && !isTop.value))
+const inactive = computed(() => !open || (mounted.value && !isTop.value))
 let previousFocus: HTMLElement | null = null
 let pointerStartedOnBackdrop = false
 let disposed = false
@@ -154,8 +155,8 @@ function focusableElements() {
 
 function focusInitial() {
   const panel = panelRef.value
-  if (!props.open || !isTop.value || !panel) return
-  const requested = panel.querySelector<HTMLElement>(props.initialFocus || '[autofocus]')
+  if (!open || !isTop.value || !panel) return
+  const requested = panel.querySelector<HTMLElement>(initialFocus || '[autofocus]')
   const target = requested && !requested.matches(':disabled') ? requested : null
   ;(target || closeButtonRef.value || focusableElements()[0] || panel).focus({
     preventScroll: true,
@@ -166,10 +167,8 @@ function restoreFocus() {
   const previous = previousFocus
   previousFocus = null
   void nextTick(() => {
-    if (props.open && !disposed) return
-    const target = props.returnFocus
-      ? document.querySelector<HTMLElement>(props.returnFocus)
-      : previous
+    if (open && !disposed) return
+    const target = returnFocus ? document.querySelector<HTMLElement>(returnFocus) : previous
     if (target?.isConnected && !target.closest('[inert]')) target.focus({ preventScroll: true })
   })
 }
@@ -200,7 +199,7 @@ function afterLeave() {
 }
 
 function requestClose(reason: CloseReason) {
-  if (!props.open || !isTop.value) return
+  if (!open || !isTop.value) return
   emit('update:open', false)
   emit('close', reason)
 }
@@ -214,15 +213,15 @@ function handleBackdropPointerDown(event: PointerEvent) {
 }
 
 function handleBackdropClick() {
-  if (pointerStartedOnBackdrop && props.closeOnBackdrop) requestClose('backdrop')
+  if (pointerStartedOnBackdrop && closeOnBackdrop) requestClose('backdrop')
   pointerStartedOnBackdrop = false
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (!props.open || !isTop.value || event.defaultPrevented) return
+  if (!open || !isTop.value || event.defaultPrevented) return
   if (event.key === 'Escape') {
     event.preventDefault()
-    if (props.closeOnEscape) requestClose('escape')
+    if (closeOnEscape) requestClose('escape')
     return
   }
   if (event.key !== 'Tab') return
@@ -246,11 +245,11 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 function handleFocusIn(event: FocusEvent) {
-  if (props.open && isTop.value && !panelRef.value?.contains(event.target as Node)) focusInitial()
+  if (open && isTop.value && !panelRef.value?.contains(event.target as Node)) focusInitial()
 }
 
 watch(
-  () => props.open,
+  () => open,
   (open) => {
     if (open) openDialog()
     else releaseDialog()
@@ -259,7 +258,7 @@ watch(
 )
 
 onBeforeMount(() => {
-  if (props.open) openDialog()
+  if (open) openDialog()
 })
 
 useEventListener('keydown', handleKeydown)

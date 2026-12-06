@@ -1,6 +1,6 @@
 <template>
   <BaseDialog
-    :open="open"
+    :open
     :title="batch ? `发布 ${pageCount} 个更改` : '发布前检查'"
     :description="`确认后会发布${batch ? '所选草稿' : '当前草稿'}，网站将在下次访问时显示新版内容。`"
     :close-label="$t('downloadModal.close')"
@@ -53,28 +53,31 @@ import { whenever } from '@vueuse/core'
 import { ref } from 'vue'
 import BaseDialog from '@/components/BaseDialog.vue'
 import type { ValidationIssue } from './types'
-const props = withDefaults(
-  defineProps<{
-    open: boolean
-    busy: boolean
-    errors: ValidationIssue[]
-    warnings: ValidationIssue[]
-    pageCount?: number
-    batch?: boolean
-  }>(),
-  { pageCount: 1, batch: false },
-)
+const {
+  open,
+  busy,
+  errors,
+  pageCount = 1,
+  batch = false,
+} = defineProps<{
+  open: boolean
+  busy: boolean
+  errors: ValidationIssue[]
+  warnings: ValidationIssue[]
+  pageCount?: number
+  batch?: boolean
+}>()
 const emit = defineEmits<{ close: []; confirm: [message: string] }>()
 const message = ref('')
 
 whenever(
-  () => props.open,
+  () => open,
   () => {
     message.value = ''
   },
 )
 
 function confirm() {
-  if (!props.busy && !props.errors.length) emit('confirm', message.value)
+  if (!busy && !errors.length) emit('confirm', message.value)
 }
 </script>

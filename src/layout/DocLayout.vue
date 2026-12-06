@@ -44,7 +44,7 @@
 
 <script setup lang="ts">
 import { useEventListener, useResizeObserver } from '@vueuse/core'
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { convertMarkdownContainers, convertInlineText } from '@/utils/zhconv'
@@ -64,7 +64,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const contentRef = ref<HTMLElement | null>(null)
+const contentRef = useTemplateRef('contentRef')
 const {
   closePreview,
   images: previewImages,

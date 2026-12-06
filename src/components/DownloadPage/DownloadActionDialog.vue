@@ -126,7 +126,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/BaseDialog.vue'
 import StatusIcon from '@/components/StatusIcon.vue'
@@ -168,14 +168,14 @@ const driveOptions = computed(() => {
     .filter((id) => id !== 'lazy' || current.item.lazyLink)
     .map((id) => ({
       id,
-      icon: id === 'quark' ? '/imgs/quark-drive.png' : getDownloadMethodIcon(id),
+      icon: getDownloadMethodIcon(id),
       name: t(`downloadModal.${id}Title`),
       secondary: t(`downloadModal.${id}Desc`),
     }))
 })
-const answerInput = ref<HTMLInputElement | null>(null)
-const questionActions = ref<HTMLDivElement | null>(null)
-const confirmButton = ref<HTMLButtonElement | null>(null)
+const answerInput = useTemplateRef('answerInput')
+const questionActions = useTemplateRef('questionActions')
+const confirmButton = useTemplateRef('confirmButton')
 const title = computed(() => {
   const current = dialog.value
   if (!current) return ''

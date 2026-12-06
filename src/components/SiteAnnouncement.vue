@@ -23,20 +23,23 @@
       <p>
         <span class="[overflow-wrap:anywhere]">{{ announcement.body }}</span>
       </p>
-      <component
-        :is="preview ? 'span' : announcement.link.startsWith('/') ? RouterLink : 'a'"
-        v-if="announcement.link"
-        class="site-announcement-link inline-flex items-center justify-center min-h-[30px] p-[5px_12px] [border:1px_solid_rgba(39,_112,_56,_0.18)] rounded-lg [background:rgba(46,_125,_50,_0.1)] text-[#277038] text-[0.86rem] font-800 text-center no-underline [overflow-wrap:anywhere] dark:text-[#89e8bd] max-[720px]:max-w-[35vw] max-[720px]:min-h-[32px] max-[720px]:p-[5px_10px] max-[720px]:text-[0.82rem]"
-        v-bind="
-          preview
-            ? {}
-            : announcement.link.startsWith('/')
-              ? { to: announcement.link }
-              : { href: announcement.link }
-        "
-      >
-        <span>{{ t('siteAnnouncement.action', {}, { locale: displayLocale }) }}</span>
-      </component>
+      <template v-if="announcement.link">
+        <RouterLink
+          v-if="!preview && announcement.link.startsWith('/')"
+          :to="announcement.link"
+          :class="linkClass"
+        >
+          <span>{{ actionLabel }}</span>
+        </RouterLink>
+        <component
+          :is="preview ? 'span' : 'a'"
+          v-else
+          :href="preview ? undefined : announcement.link"
+          :class="linkClass"
+        >
+          <span>{{ actionLabel }}</span>
+        </component>
+      </template>
     </div>
   </section>
 </template>
@@ -57,6 +60,11 @@ const props = defineProps<{
 }>()
 const config = useSiteAnnouncement()
 const displayLocale = computed(() => props.preview?.locale ?? (locale.value as AvailableLocales))
+const actionLabel = computed(() =>
+  t('siteAnnouncement.action', {}, { locale: displayLocale.value }),
+)
+const linkClass =
+  'site-announcement-link inline-flex items-center justify-center min-h-[30px] p-[5px_12px] [border:1px_solid_rgba(39,_112,_56,_0.18)] rounded-lg [background:rgba(46,_125,_50,_0.1)] text-[#277038] text-[0.86rem] font-800 text-center no-underline [overflow-wrap:anywhere] dark:text-[#89e8bd] max-[720px]:max-w-[35vw] max-[720px]:min-h-[32px] max-[720px]:p-[5px_10px] max-[720px]:text-[0.82rem]'
 const announcement = computed(() => {
   const current = props.preview?.config ?? config.value
   if (!current || (!props.preview && !current.enabled)) return
