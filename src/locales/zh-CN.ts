@@ -218,6 +218,18 @@ export default {
     },
   },
   supportUs: {
+    donationIntro:
+      'VM汉化组是一个用爱发电的专注于汉化MC整合包与地图的非盈利组织，汉化下载完全零广告并且完全免费。但是随着项目规模和用户数量的持续增长，也需要有相应的资金支持才能持续翻译的维护和制作。您可以通过下列的方法来支持我们：',
+    donationTipTitle: '提示',
+    donationTip: '未成年人请勿大额赞助。如有其他疑问可联系 {email}，并备注相关问题。',
+    sponsorsTitle: '感谢以下小伙伴的发电支持',
+    sponsorCount: '共 {count} 位',
+    sponsorsLoading: '正在拉取发电名单…',
+    sponsorsLoadFailed: '加载失败',
+    sponsorsRetry: '重新加载',
+    sponsorsApiError: '接口错误',
+    sponsorTotal: '累计 {amount}',
+    sponsorNoPlan: '暂无方案信息',
     supportTitle: '支持我们',
     supportParagraph1:
       '您的支持与鼓励是我们前进的动力！如果可以，请您向他人推荐我们的汉化作品，十分感谢！',

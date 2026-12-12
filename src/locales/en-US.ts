@@ -225,6 +225,19 @@ export default {
     },
   },
   supportUs: {
+    donationIntro:
+      'VM Chinese Translation Group is a volunteer-run nonprofit that translates Minecraft modpacks and maps into Chinese. Our translations are free to download and contain no ads. As our projects and community grow, donations help us maintain existing translations and produce new ones. You can support us through the options below.',
+    donationTipTitle: 'Tip',
+    donationTip:
+      'Minors should avoid large donations. If you have a question, email {email} and describe the issue.',
+    sponsorsTitle: 'Thank you to our supporters',
+    sponsorCount: '{count} supporter | {count} supporters',
+    sponsorsLoading: 'Loading supporters…',
+    sponsorsLoadFailed: 'Failed to load supporters',
+    sponsorsRetry: 'Reload',
+    sponsorsApiError: 'API error',
+    sponsorTotal: 'Total {amount}',
+    sponsorNoPlan: 'No plan details available',
     supportTitle: 'Support Us',
     supportParagraph1:
       'Your support and encouragement drive us forward! If possible, please consider recommending our translation projects to others — we truly appreciate it.',

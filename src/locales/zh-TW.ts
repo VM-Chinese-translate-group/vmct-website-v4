@@ -219,6 +219,18 @@ export default {
     },
   },
   supportUs: {
+    donationIntro:
+      'VM 漢化組是一個用愛發電、專注於漢化 Minecraft 整合包與地圖的非營利組織。漢化下載完全免費，且沒有廣告。隨著專案規模與使用者人數持續成長，我們需要資金支持，才能持續維護和製作翻譯。您可以透過以下方式支持我們：',
+    donationTipTitle: '提示',
+    donationTip: '未成年人請勿大額贊助。如有其他疑問，可聯絡 {email} 並註明相關問題。',
+    sponsorsTitle: '感謝以下夥伴贊助支持',
+    sponsorCount: '共 {count} 位',
+    sponsorsLoading: '正在載入贊助名單…',
+    sponsorsLoadFailed: '載入失敗',
+    sponsorsRetry: '重新載入',
+    sponsorsApiError: 'API 錯誤',
+    sponsorTotal: '累計 {amount}',
+    sponsorNoPlan: '暫無方案資訊',
     supportTitle: '支持我們',
     supportParagraph1:
       '您的支持與鼓勵是我們前進的動力！如果可以，請您向他人推薦我們的漢化作品，十分感謝！',

@@ -13,6 +13,7 @@
 
   /* Hero Buttons */
   --btn-primary-bg: #3451b2;
+  --btn-primary-text: #fff;
   --btn-primary-hover: #1a6ac4;
   --btn-primary-active: #06a3fe;
 
@@ -222,9 +223,8 @@
   --loader-forge-bg: var(--info-soft);
   --loader-forge-icon-filter: brightness(0) saturate(100%) invert(69%) sepia(22%) saturate(1470%)
     hue-rotate(194deg) brightness(101%) contrast(102%);
-  --loader-neoforge-color: #ffd08a;
-  --loader-neoforge-bg: var(--warning-soft);
-  --loader-neoforge-icon-filter: var(--loader-fabric-icon-filter);
+  --loader-neoforge-color: #ffa071;
+  --loader-neoforge-bg: color-mix(in srgb, var(--loader-neoforge-color) 16%, transparent);
   --loader-vanilla-color: #8ff0bd;
   --loader-vanilla-bg: var(--tip-soft);
   --loader-vanilla-icon-filter: brightness(0) saturate(100%) invert(87%) sepia(25%) saturate(785%)

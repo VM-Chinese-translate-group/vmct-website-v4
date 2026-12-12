@@ -1,7 +1,7 @@
 @import './variables.css';
 
 .afdian-wrap {
-  --ac: var(--nav-primary, #4f8cff);
+  --ac: var(--nav-primary);
   --ac-dim: color-mix(in srgb, var(--ac) 12%, transparent);
   --ac-ring: color-mix(in srgb, var(--ac) 28%, transparent);
 }
@@ -14,17 +14,17 @@
 }
 
 .tip-block {
-  padding: var(--vp-custom-block-padding, 16px);
-  border-radius: var(--vp-custom-block-radius, 8px);
-  border-left: var(--vp-custom-block-border-width, 4px) solid var(--tip-1, #18794e);
-  background: var(--tip-soft, rgba(24, 121, 78, 0.14));
+  padding: var(--vp-custom-block-padding);
+  border-radius: var(--vp-custom-block-radius);
+  border-left: var(--vp-custom-block-border-width) solid var(--tip-1);
+  background: var(--tip-soft);
   margin: 1.25rem 0 2rem;
 }
 .tip-title {
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--tip-1, #18794e);
+  color: var(--tip-1);
   margin-bottom: 6px;
 }
 .tip-block p {
@@ -118,7 +118,7 @@
   align-items: center;
   gap: 5px;
   background: var(--btn-primary-bg);
-  color: #fff;
+  color: var(--btn-primary-text);
   border: none;
   border-radius: 8px;
   padding: 8px 18px;
@@ -307,7 +307,7 @@
 .pg-btn.active {
   background: var(--btn-primary-bg);
   border-color: var(--btn-primary-bg);
-  color: #fff;
+  color: var(--btn-primary-text);
   font-weight: 500;
 }
 .pg-btn:disabled {

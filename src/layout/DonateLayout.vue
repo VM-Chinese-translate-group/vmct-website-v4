@@ -1,29 +1,28 @@
 <template>
   <div class="afdian-wrap">
     <p class="intro-text">
-      VM汉化组是一个用爱发电的专注于汉化MC整合包与地图的非盈利组织，汉化下载完全零广告并且完全免费。
-      但是随着项目规模和用户数量的持续增长，也需要有相应的资金支持才能持续翻译的维护和制作。您可以通过下列的方法来支持我们：
+      {{ t('supportUs.donationIntro') }}
     </p>
 
     <Coins />
 
     <div class="tip-block">
-      <p class="tip-title">TIP</p>
-      <p>
-        未成年人请勿大额赞助。如有其他疑问可联系
-        <a href="mailto:admin@vmct-cn.top">admin@vmct-cn.top</a>
-        ，并备注相关问题。
-      </p>
+      <p class="tip-title">{{ t('supportUs.donationTipTitle') }}</p>
+      <i18n-t keypath="supportUs.donationTip" tag="p" scope="global">
+        <template #email>
+          <a :href="`mailto:${donationConfig.contactEmail}`">{{ donationConfig.contactEmail }}</a>
+        </template>
+      </i18n-t>
     </div>
 
     <div class="section-head">
       <span class="section-title">
         <Icon icon="lucide:users" class="si" />
-        感谢以下小伙伴的发电支持
+        {{ t('supportUs.sponsorsTitle') }}
       </span>
       <span class="section-pill" v-if="totalCount > 0">
         <Icon icon="lucide:sparkles" class="si" />
-        共 {{ totalCount }} 位
+        {{ t('supportUs.sponsorCount', totalCount) }}
       </span>
     </div>
 
@@ -32,7 +31,7 @@
       <div class="state-icon spin">
         <Icon icon="lucide:loader-2" width="20" />
       </div>
-      <p class="state-label">正在拉取发电名单…</p>
+      <p class="state-label">{{ t('supportUs.sponsorsLoading') }}</p>
     </div>
 
     <!-- error -->
@@ -40,11 +39,11 @@
       <div class="state-icon">
         <Icon icon="lucide:wifi-off" width="20" />
       </div>
-      <p class="state-label">加载失败</p>
+      <p class="state-label">{{ t('supportUs.sponsorsLoadFailed') }}</p>
       <p class="state-desc">{{ error }}</p>
       <button class="btn-retry" @click="fetchSponsors(currentPage)">
         <Icon icon="lucide:refresh-cw" width="13" />
-        重新加载
+        {{ t('supportUs.sponsorsRetry') }}
       </button>
     </div>
 
@@ -72,7 +71,7 @@
                 <span class="card-name">{{ item.user.name }}</span>
                 <span class="card-amount">
                   <Icon icon="lucide:zap" width="11" />
-                  累计 ¥{{ item.all_sum_amount }}
+                  {{ t('supportUs.sponsorTotal', { amount: formatAmount(item.all_sum_amount) }) }}
                 </span>
               </div>
             </div>
@@ -88,17 +87,17 @@
                   </span>
 
                   <span class="plan-price" v-if="item.displayPlan.show_price">
-                    ¥{{ item.displayPlan.show_price }}
+                    {{ formatAmount(item.displayPlan.show_price) }}
                   </span>
                 </div>
 
                 <span class="plan-date" v-if="item.displayDate">
                   <Icon icon="lucide:calendar" width="11" />
-                  {{ item.displayDate }}
+                  {{ dateFormatter.format(item.displayDate) }}
                 </span>
               </template>
 
-              <span class="no-plan" v-else>暂无方案信息</span>
+              <span class="no-plan" v-else>{{ t('supportUs.sponsorNoPlan') }}</span>
             </div>
 
             <div class="card-pic" v-if="item.displayPlan.pic">
@@ -148,10 +147,26 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
 import Coins from '@/components/Coins.vue'
+import { donationConfig } from '@/config/donations'
 
-const API = '/api/afdian/'
+const { t, locale } = useI18n()
+const currencyFormatter = computed(
+  () =>
+    new Intl.NumberFormat(locale.value, {
+      style: 'currency',
+      currency: donationConfig.currency,
+      currencyDisplay: 'narrowSymbol',
+    }),
+)
+const dateFormatter = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
+
+function formatAmount(amount) {
+  const value = Number(amount)
+  return amount == null || !Number.isFinite(value) ? amount : currencyFormatter.value.format(value)
+}
 
 const sponsors = ref([])
 const totalCount = ref(0)
@@ -169,17 +184,12 @@ function resolveLastPlan(item) {
   return {}
 }
 
-function fmtDate(ts) {
-  const d = new Date(ts * 1000)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
 function normalizeSponsor(item) {
-  const plan = resolveLastPlan(item)
+  const date = new Date(item.last_pay_time * 1000)
   return {
     ...item,
-    displayPlan: plan,
-    displayDate: item.last_pay_time ? fmtDate(item.last_pay_time) : '',
+    displayPlan: resolveLastPlan(item),
+    displayDate: item.last_pay_time && Number.isFinite(date.getTime()) ? date : null,
   }
 }
 
@@ -191,17 +201,17 @@ async function fetchSponsors(page = 1) {
   error.value = ''
 
   try {
-    const res = await fetch(`${API}?page=${page}`, {
+    const res = await fetch(`${donationConfig.sponsorsEndpoint}?page=${page}`, {
       signal: controller.signal,
     })
 
     if (!res.ok) throw new Error('HTTP ' + res.status)
 
     const { ec, em, data } = await res.json()
-    if (ec !== 200) throw new Error(em || '接口错误')
+    if (ec !== 200) throw new Error(em || t('supportUs.sponsorsApiError'))
 
     sponsors.value = (data.list || []).map(normalizeSponsor)
-    totalCount.value = data.total_count || 0
+    totalCount.value = Number(data.total_count) || 0
     totalPage.value = data.total_page || 1
     currentPage.value = page
 
