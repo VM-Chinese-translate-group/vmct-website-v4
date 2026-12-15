@@ -199,6 +199,7 @@ export default {
     defaultTitle: '未命名模組包',
     downloadPatch: '下載中文更新檔',
     updateDate: '更新日期：{date}',
+    updateDatePending: '待定',
     compatibilityTitle: '版本相容性',
     minecraftVersion: 'Minecraft 版本',
     loader: '載入器',

@@ -1,9 +1,9 @@
-import { defineConfig, presetTypography } from 'unocss'
+import { defineConfig, presetTypography, type PresetWind3Theme } from 'unocss'
 import { presetWind3 } from 'unocss/preset-wind3'
 import { siteShortcuts } from './src/theme/index.ts'
 import { keyframes } from './src/theme/animations.ts'
 
-export default defineConfig({
+export default defineConfig<PresetWind3Theme>({
   content: {
     pipeline: {
       include: ['index.html', 'src/**/*.{vue,md}'],
@@ -59,10 +59,7 @@ export default defineConfig({
     'feedback-tab':
       'feedback-flat-control inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent px-3.5 py-2 text-sm font-inherit font-600 leading-snug text-[var(--text-2)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--info-1)] focus-visible:outline-offset-2 motion-reduce:transition-none',
     'feedback-widget-bubble':
-      'absolute right-[0.35rem] bottom-[calc(100%_+_1.2rem)] z-4 block min-h-[3.2rem] w-[min(13.5rem,calc(100vw_-_1rem))] max-w-[calc(100vw_-_1rem)] whitespace-normal break-words px-[0.6rem] pb-[0.82rem] pt-[0.48rem] text-[var(--text-dark)] text-[0.78rem] font-600 leading-[1.4] text-left pointer-events-none overflow-visible origin-bottom-right transition-[opacity,transform,visibility] duration-[180ms] ease-out motion-reduce:transition-none',
-    'feedback-widget-bubble-shape':
-      'pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible [filter:drop-shadow(1px_2px_0_color-mix(in_srgb,var(--text-dark)_18%,transparent))]',
-    'feedback-widget-bubble-text': 'relative z-1 block',
+      'pointer-events-none absolute right-[0.35rem] bottom-[calc(100%_+_1.75rem)] z-4 block box-border w-[min(13.5rem,calc(100vw_-_1rem))] whitespace-normal break-words rounded-[0.65rem] border-2 border-solid border-[var(--text-dark)] bg-[var(--bg-white)] px-[0.6rem] py-[0.48rem] text-left text-[0.78rem] text-[var(--text-dark)] font-600 leading-[1.4] [filter:drop-shadow(1px_2px_0_color-mix(in_srgb,var(--text-dark)_18%,transparent))] transition-[opacity,transform,visibility] duration-[180ms] ease-out motion-reduce:transition-none',
     'feedback-widget-close':
       'appearance-none! [box-shadow:none!important] [background-image:none!important] absolute right-0 top-1 z-5 grid size-5 place-items-center border-0! rounded-sm bg-transparent p-0 text-[0.72rem] leading-none text-[var(--text-muted)] opacity-[0.32] transition-[opacity,color,background-color] duration-[160ms] ease-out hover:bg-[var(--bg-soft)] hover:text-[var(--text-dark)] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--info-1)] focus-visible:outline-offset-1 max-[640px]:opacity-[0.58] motion-reduce:transition-none',
     'feedback-widget-restore':

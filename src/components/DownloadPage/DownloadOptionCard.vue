@@ -35,3 +35,21 @@ const emit = defineEmits<{ select: [] }>()
     </svg>
   </button>
 </template>
+
+<style scoped>
+.dark .download-option-card {
+  background: #353535;
+}
+
+.dark .download-option-description {
+  color: #d0d0d0;
+}
+
+.dark .download-option-art {
+  mask-image: linear-gradient(to right, #000 60%, transparent);
+}
+
+.dark .download-option-art:has(> img[src='/imgs/quark-drive.png']) {
+  mask-image: none;
+}
+</style>

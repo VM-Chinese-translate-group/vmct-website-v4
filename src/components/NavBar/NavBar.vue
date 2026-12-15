@@ -157,20 +157,20 @@
           </router-link>
           <button
             type="button"
-            class="search-box-trigger focus-visible:[outline:2px_solid_var(--nav-primary)] focus-visible:[outline-offset:3px] flex items-center bg-[var(--search-trigger-hover,_rgba(0,_0,_0,_0.05))] [border:1px_solid_transparent] rounded-lg p-[0.35rem_0.6rem] w-[clamp(116px,_13vw,_176px)] min-w-0 cursor-pointer [transition:all_0.2s_ease] hover:bg-[var(--nav-hover-bg,_#ffffff)] hover:border-[var(--nav-primary)] desktop-search max-[860px]:hidden"
+            class="search-box-trigger focus-visible:[outline:2px_solid_var(--nav-primary)] focus-visible:[outline-offset:3px] flex items-center bg-[var(--nav-search-bg,_rgba(0,_0,_0,_0.05))] border border-solid border-transparent rounded-lg p-[0.35rem_0.6rem] w-[clamp(116px,_13vw,_176px)] min-w-0 cursor-pointer [transition:all_0.2s_ease] hover:bg-[var(--nav-search-hover-bg,var(--nav-hover-bg))] hover:border-[var(--nav-primary)] dark:hover:border-transparent desktop-search max-[860px]:hidden"
             @click="openSearch"
           >
             <Icon
               icon="lucide:search"
-              class="search-icon text-[var(--nav-text)] opacity-[0.7] w-[17px] h-[17px] flex-none"
+              class="search-icon text-[var(--nav-search-text,var(--nav-text))] opacity-[0.7] dark:opacity-100 w-[17px] h-[17px] flex-none"
             />
             <span
-              class="search-text ml-[0.5rem] text-[0.86rem] text-[var(--nav-text)] opacity-[0.6] flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
+              class="search-text ml-[0.5rem] text-[0.86rem] text-[var(--nav-search-text,var(--nav-text))] opacity-[0.6] dark:opacity-100 flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
             >
               {{ $t('search.placeholder') }}
             </span>
             <span
-              class="search-shortcut inline-flex items-center gap-[3px] text-[0.75rem] font-600 [background:var(--nav-bg)] text-[var(--nav-text)] p-[2px_6px] rounded [border:1px_solid_rgba(0,_0,_0,_0.1)] opacity-[0.5] flex-none"
+              class="search-shortcut inline-flex items-center gap-[3px] text-[0.75rem] font-600 bg-[var(--nav-shortcut-bg)] text-[var(--nav-shortcut-text)] p-[2px_6px] rounded border border-solid border-[var(--nav-shortcut-border)] flex-none"
               :aria-label="isApplePlatform ? 'Command K' : 'Ctrl K'"
             >
               <Icon

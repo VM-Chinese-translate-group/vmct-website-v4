@@ -7,23 +7,7 @@
     aria-live="polite"
     :aria-hidden="!visible"
   >
-    <svg
-      class="feedback-widget-bubble-shape"
-      viewBox="0 0 240 96"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M14 3H226C232.6 3 237 7.4 237 14V58C237 64.6 232.6 69 226 69H209L198 92L187 69H14C7.4 69 3 64.6 3 58V14C3 7.4 7.4 3 14 3Z"
-        fill="var(--bg-white)"
-        stroke="var(--text-dark)"
-        stroke-linejoin="round"
-        stroke-linecap="round"
-        stroke-width="3"
-        vector-effect="non-scaling-stroke"
-      />
-    </svg>
-    <span class="feedback-widget-bubble-text">{{ text }}</span>
+    {{ text }}
   </span>
 </template>
 
@@ -39,3 +23,19 @@ withDefaults(
   },
 )
 </script>
+
+<style scoped>
+.feedback-widget-bubble::after {
+  position: absolute;
+  right: 1.75rem;
+  top: 100%;
+  box-sizing: border-box;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-right: 2px solid var(--text-dark);
+  border-bottom: 2px solid var(--text-dark);
+  background: var(--bg-white);
+  content: '';
+  transform: translateY(-50%) rotate(45deg);
+}
+</style>

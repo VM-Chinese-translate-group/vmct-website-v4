@@ -198,6 +198,7 @@ export default {
     defaultTitle: '未命名整合包',
     downloadPatch: '下载汉化',
     updateDate: '更新日期：{date}',
+    updateDatePending: '待定',
     compatibilityTitle: '版本兼容性',
     minecraftVersion: 'Minecraft 版本',
     loader: '加载器',

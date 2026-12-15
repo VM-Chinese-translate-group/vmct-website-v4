@@ -186,7 +186,11 @@
               class="resource-meta text-[var(--home-muted)] flex items-center justify-end gap-[10px] mt-[13px] text-[0.82rem] font-700 [&_span]:min-w-0 [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap max-[760px]:items-start max-[760px]:flex-col"
             >
               <span v-if="item.displayDate">
-                {{ $t('pack.updateDate', { date: formatUpdateDate(item.displayDate, locale) }) }}
+                {{
+                  t('pack.updateDate', {
+                    date: formatUpdateDate(item.displayDate, locale, t('pack.updateDatePending')),
+                  })
+                }}
               </span>
             </div>
             <h3>{{ getDisplayName(item) }}</h3>

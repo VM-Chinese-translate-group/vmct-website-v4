@@ -22,8 +22,9 @@ function parseUpdateDate(date: string) {
   }
 }
 
-export function formatUpdateDate(date: string | undefined, locale: string) {
+export function formatUpdateDate(date: string | undefined, locale: string, pendingLabel: string) {
   if (!date) return ''
+  if (date.trim() === '待定') return pendingLabel
 
   const parsed = parseUpdateDate(date)
   if (!parsed) return date

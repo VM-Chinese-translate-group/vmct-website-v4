@@ -43,6 +43,9 @@
   --nav-menu-bg: rgba(247, 250, 249, 0.86);
   --nav-shadow: rgba(38, 64, 49, 0.1);
   --nav-hover-bg: rgba(255, 255, 255, 0.72);
+  --nav-shortcut-bg: #f0f3f2;
+  --nav-shortcut-border: #cdd5d2;
+  --nav-shortcut-text: var(--text-light);
 
   /* NavBar Sizing */
   --nav-font-size-link: 0.95rem;
@@ -182,6 +185,12 @@
   --nav-text: #ebebf5;
   --nav-shadow: rgba(0, 0, 0, 0.5);
   --nav-hover-bg: rgba(41, 42, 49, 0.78);
+  --nav-search-bg: #2b2b2b;
+  --nav-search-hover-bg: #333333;
+  --nav-search-text: #c2c2c2;
+  --nav-shortcut-bg: #262626;
+  --nav-shortcut-border: #414141;
+  --nav-shortcut-text: #b8b8b8;
 
   /* --- Footer --- */
   --footer-bg-gradient: linear-gradient(to bottom, #101813 0%, #17261c 100%);

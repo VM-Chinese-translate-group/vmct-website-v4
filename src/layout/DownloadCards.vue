@@ -315,7 +315,11 @@
                       <span>
                         {{
                           $t('pack.updateDate', {
-                            date: formatUpdateDate(mod.displayDate, currentLocale),
+                            date: formatUpdateDate(
+                              mod.displayDate,
+                              currentLocale,
+                              t('pack.updateDatePending'),
+                            ),
                           })
                         }}
                       </span>

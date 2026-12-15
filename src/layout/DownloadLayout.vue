@@ -49,7 +49,11 @@
           </button>
           <span class="update-date" v-if="meta.updateDate">
             <Icon icon="lucide:calendar-clock" />
-            {{ t('pack.updateDate', { date: formatUpdateDate(meta.updateDate, locale) }) }}
+            {{
+              t('pack.updateDate', {
+                date: formatUpdateDate(meta.updateDate, locale, t('pack.updateDatePending')),
+              })
+            }}
           </span>
         </div>
       </div>

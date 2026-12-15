@@ -204,6 +204,7 @@ export default {
     defaultTitle: 'Unnamed Modpack',
     downloadPatch: 'Download Localization Patch',
     updateDate: 'Updated: {date}',
+    updateDatePending: 'TBD',
     compatibilityTitle: 'Version Compatibility',
     minecraftVersion: 'Minecraft Version',
     loader: 'Loader',
