@@ -24,8 +24,9 @@
           <div
             class="grid min-w-0 gap-4 rounded-xl border border-[var(--switcher-border)] bg-[var(--bg-soft)] p-4"
           >
-            <label class="flex w-fit cursor-pointer items-center gap-2 text-sm font-700">
-              <input v-model="announcement.enabled" type="checkbox" class="m-0 size-4" />
+            <label class="relative flex w-fit cursor-pointer items-center gap-2 text-sm font-700">
+              <input v-model="announcement.enabled" type="checkbox" class="sr-only" />
+              <CheckboxIndicator :checked="announcement.enabled" />
               {{ t('siteAnnouncement.admin.enabled') }}
             </label>
             <label class="cms-label">
@@ -47,8 +48,9 @@
 
         <section class="grid min-w-0 gap-4 border-t border-[var(--switcher-border)] pt-6">
           <h2 class="m-0 text-lg">{{ t('siteAnnouncement.admin.popup.title') }}</h2>
-          <label class="flex w-fit cursor-pointer items-center gap-2 text-sm font-700">
-            <input v-model="announcement.popup.enabled" type="checkbox" class="m-0 size-4" />
+          <label class="relative flex w-fit cursor-pointer items-center gap-2 text-sm font-700">
+            <input v-model="announcement.popup.enabled" type="checkbox" class="sr-only" />
+            <CheckboxIndicator :checked="announcement.popup.enabled" />
             {{ t('siteAnnouncement.admin.popup.enabled') }}
           </label>
           <fieldset class="m-0 flex flex-wrap gap-x-4 gap-y-2 border-0 p-0 text-sm">
@@ -58,14 +60,15 @@
             <label
               v-for="(label, locale) in languageLabels"
               :key="locale"
-              class="flex cursor-pointer items-center gap-2"
+              class="relative flex cursor-pointer items-center gap-2"
             >
               <input
                 v-model="announcement.popup.locales"
                 type="checkbox"
                 :value="locale"
-                class="m-0 size-4"
+                class="sr-only"
               />
+              <CheckboxIndicator :checked="announcement.popup.locales.includes(locale)" />
               {{ label }}
             </label>
           </fieldset>
@@ -187,6 +190,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getAdminAnnouncement, saveAdminAnnouncement } from '@/api/contentAdmin'
 import type { SiteAnnouncementConfig } from '@/api/siteAnnouncement'
+import CheckboxIndicator from '@/components/CheckboxIndicator.vue'
 import AnnouncementPreview from './AnnouncementPreview.vue'
 
 const { t } = useI18n()

@@ -1,6 +1,6 @@
 <template>
   <main
-    class="mx-auto min-h-[70vh] w-[min(1600px,calc(100%-2rem))] pb-14 pt-3 text-[var(--text-1)] max-sm:w-[calc(100%-1.25rem)]"
+    class="mx-auto min-h-[70vh] w-[min(1600px,calc(100%-2rem))] pb-14 pt-3 text-[var(--text-1)] [color-scheme:light] dark:[color-scheme:dark] max-sm:w-[calc(100%-1.25rem)]"
   >
     <Teleport to="#vmct-overlays">
       <Transition name="cms-toast">
@@ -22,8 +22,10 @@
       :busy="busy"
       :sso-origin="ssoOrigin"
       :embedded="embedded"
+      :local-vmpm-login="localVmpmLogin"
       @submit="authenticate"
       @sso="requestSso"
+      @token="authenticateVmpmToken"
     />
 
     <template v-else>
@@ -303,6 +305,7 @@ import {
   getContentAuthStatus,
   loginContentAdmin,
   loginContentWithVmpm,
+  loginContentWithVmpmToken,
   logoutContentAdmin,
   publishContentPage,
   publishContentPages,
@@ -335,6 +338,14 @@ const loggedIn = ref(false),
   busy = ref(false)
 const ssoOrigin = ref('')
 const embedded = typeof window !== 'undefined' && window.parent !== window
+const localVmpmLogin = computed(
+  () =>
+    import.meta.env.DEV &&
+    !embedded &&
+    typeof window !== 'undefined' &&
+    ['127.0.0.1', 'localhost'].includes(window.location.hostname) &&
+    ssoOrigin.value === 'https://vmpm.vmct.top',
+)
 let ssoNonce = ''
 const notice = ref(''),
   noticeKind = ref<'success' | 'error'>('success')
@@ -463,6 +474,19 @@ async function authenticate(password: string) {
     show('已进入内容工作台。')
   } catch (error) {
     show(error instanceof Error ? error.message : '登录失败', 'error')
+  } finally {
+    busy.value = false
+  }
+}
+async function authenticateVmpmToken(token: string) {
+  if (!localVmpmLogin.value || busy.value) return
+  busy.value = true
+  try {
+    await loginContentWithVmpmToken(token)
+    await loadAdmin()
+    loggedIn.value = true
+  } catch (error) {
+    show(error instanceof Error ? error.message : 'VMPM 登录失败', 'error')
   } finally {
     busy.value = false
   }

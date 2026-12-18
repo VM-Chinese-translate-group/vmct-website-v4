@@ -1,6 +1,6 @@
 <template>
   <section
-    class="metadata-compact grid gap-3 rounded-xl border border-[var(--switcher-border)] bg-[var(--bg-alt)] p-4"
+    class="metadata-compact grid gap-3 rounded-xl border border-[var(--switcher-border)] bg-[var(--bg-alt)] p-4 [--cms-field-bg:var(--bg-soft)] [--select-trigger-bg:var(--cms-field-bg)]"
   >
     <div class="flex items-baseline gap-3">
       <h3 class="m-0 text-base text-[var(--text-1)]">页面元数据</h3>
@@ -115,16 +115,19 @@
       />
     </label>
     <div class="flex flex-wrap gap-2">
-      <label class="cms-check vm-admin-metadata-cms-check">
-        <input v-model="model.featured" type="checkbox" />
+      <label class="relative cms-check vm-admin-metadata-cms-check">
+        <input v-model="model.featured" type="checkbox" class="sr-only" />
+        <CheckboxIndicator :checked="model.featured" />
         推荐显示
       </label>
-      <label class="cms-check vm-admin-metadata-cms-check">
-        <input v-model="model.search" type="checkbox" />
+      <label class="relative cms-check vm-admin-metadata-cms-check">
+        <input v-model="model.search" type="checkbox" class="sr-only" />
+        <CheckboxIndicator :checked="model.search" />
         搜索收录
       </label>
-      <label v-if="pageKind === 'document'" class="cms-check vm-admin-metadata-cms-check">
-        <input v-model="model.sidebar" type="checkbox" />
+      <label v-if="pageKind === 'document'" class="relative cms-check vm-admin-metadata-cms-check">
+        <input v-model="model.sidebar" type="checkbox" class="sr-only" />
+        <CheckboxIndicator :checked="model.sidebar" />
         侧栏显示
       </label>
     </div>
@@ -260,6 +263,7 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
+import CheckboxIndicator from '@/components/CheckboxIndicator.vue'
 import SelectMenu from '@/components/SelectMenu.vue'
 import { getRelatedLinkIcon } from '@/data/relatedLinks'
 import type { ContentLink, ContentMetadata } from './types'

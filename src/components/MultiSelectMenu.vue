@@ -63,12 +63,10 @@
           @click="toggleOption(option.value)"
           @keydown="handleOptionKeydown($event, index)"
         >
-          <span
-            class="multi-select-checkbox grid box-border w-[18px] h-[18px] flex-none place-items-center [border:1px_solid_var(--text-2)] rounded [[aria-selected='true']_&]:border-[var(--btn-primary-bg)] [[aria-selected='true']_&]:[background:var(--btn-primary-bg)] [[aria-selected='true']_&]:text-[white]"
-            aria-hidden="true"
-          >
-            <Icon v-if="modelValue.includes(option.value)" class="size-3.5" icon="lucide:check" />
-          </span>
+          <CheckboxIndicator
+            class="multi-select-checkbox"
+            :checked="modelValue.includes(option.value)"
+          />
           <span class="min-w-0 [overflow-wrap:anywhere]">{{ option.label }}</span>
         </button>
       </div>
@@ -81,6 +79,7 @@ import { defaultDocument, useEventListener } from '@vueuse/core'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { Icon } from '@/icons'
+import CheckboxIndicator from './CheckboxIndicator.vue'
 import { handleListboxNavigation } from '@/utils/listboxKeyboard'
 
 const props = defineProps<{

@@ -37,10 +37,10 @@ export const STATUS_OPTIONS = [
 ]
 export const LOADER_OPTIONS = [
   { value: '', icon: 'lucide:circle-dashed' },
-  { value: 'vanilla', icon: '/imgs/svg/vanilla.svg' },
-  { value: 'forge', icon: '/imgs/svg/forge.svg' },
-  { value: 'neoforge', icon: '/imgs/svg/neoforge.svg' },
-  { value: 'fabric', icon: '/imgs/svg/fabric.svg' },
+  { value: 'vanilla', icon: '/imgs/svg/vanilla.svg', monochromeIcon: true },
+  { value: 'forge', icon: '/imgs/svg/forge.svg', monochromeIcon: true },
+  { value: 'neoforge', icon: '/imgs/svg/neoforge.svg', monochromeIcon: true },
+  { value: 'fabric', icon: '/imgs/svg/fabric.svg', monochromeIcon: true },
 ]
 export const LINK_OPTIONS = [
   { value: 'curseforge', label: 'CurseForge' },

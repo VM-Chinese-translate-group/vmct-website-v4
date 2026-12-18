@@ -25,7 +25,7 @@ export default defineConfig<PresetWind3Theme>({
     ],
     'cms-label': 'grid gap-1.5 text-sm font-600 text-[var(--text-2)]',
     'cms-field':
-      'box-border min-h-11 w-full rounded-lg border border-solid border-[var(--switcher-border)] bg-[var(--bg-alt)] px-3 py-2 text-[var(--text-1)] outline-none transition-colors placeholder:text-[var(--text-muted)] hover:border-[color-mix(in_srgb,var(--info-1)_55%,var(--switcher-border))] focus-visible:border-[var(--info-1)] focus-visible:ring-3 focus-visible:ring-[color-mix(in_srgb,var(--info-1)_16%,transparent)]',
+      'box-border min-h-11 w-full rounded-lg border border-solid border-[var(--switcher-border)] bg-[var(--cms-field-bg,var(--bg-alt))] px-3 py-2 text-[var(--text-1)] outline-none transition-colors placeholder:text-[var(--text-muted)] hover:border-[color-mix(in_srgb,var(--info-1)_55%,var(--switcher-border))] focus-visible:border-[var(--info-1)] focus-visible:ring-3 focus-visible:ring-[color-mix(in_srgb,var(--info-1)_16%,transparent)]',
     'cms-button':
       'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-solid border-[var(--switcher-border)] bg-[var(--bg-soft)] px-3 py-2 font-600 text-sm text-[var(--text-1)] transition-colors hover:border-[var(--info-1)] hover:bg-[var(--info-soft)] disabled:pointer-events-none disabled:opacity-50',
     'cms-icon-button':
@@ -33,7 +33,7 @@ export default defineConfig<PresetWind3Theme>({
     'cms-danger-button':
       'cms-button border-[color-mix(in_srgb,#dc2626_35%,var(--switcher-border))] text-red-600 dark:text-red-400 hover:border-red-500 hover:bg-red-500/10',
     'cms-primary-button':
-      'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border-0 bg-[var(--info-1)] px-4 py-2 font-700 text-sm text-white shadow-sm transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-50',
+      'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border-0 bg-[var(--info-1)] px-4 py-2 font-700 text-sm text-[var(--bg-white)] shadow-sm transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-50',
     'cms-check':
       'flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--switcher-border)] bg-[var(--bg-soft)] px-3 py-2 text-sm font-600 text-[var(--text-2)] [&_input]:accent-[var(--info-1)]',
     'cms-page-row':
@@ -49,7 +49,7 @@ export default defineConfig<PresetWind3Theme>({
     'feedback-flat-control':
       'appearance-none! [box-shadow:none!important] [background-image:none!important]',
     'feedback-select-trigger':
-      'appearance-none! h-11! px-3! bg-[var(--bg-white)]! [background-image:none!important] [box-shadow:none!important] border-[color-mix(in_srgb,var(--switcher-border)_86%,transparent)]! rounded-[10px]! hover:border-[var(--info-1)]! focus-visible:border-[var(--info-1)]! focus-visible:outline-2! focus-visible:outline-[var(--info-1)]! focus-visible:outline-offset-2! focus-visible:[box-shadow:none!important]',
+      'appearance-none! h-11! px-3! bg-[var(--select-trigger-bg,var(--bg-white))]! [background-image:none!important] [box-shadow:none!important] border-[color-mix(in_srgb,var(--switcher-border)_86%,transparent)]! rounded-[10px]! hover:border-[var(--info-1)]! focus-visible:border-[var(--info-1)]! focus-visible:outline-2! focus-visible:outline-[var(--info-1)]! focus-visible:outline-offset-2! focus-visible:[box-shadow:none!important]',
     'feedback-field':
       'appearance-none! [-webkit-appearance:none!important] [box-shadow:none!important] [background-image:none!important] box-border w-full min-h-11 px-3 py-2.5 text-[var(--text-dark)] font-inherit bg-[var(--bg-white)]! border border-solid! border-[color-mix(in_srgb,var(--switcher-border)_86%,transparent)]! rounded-[10px]! outline-2 outline-offset-0 [outline-color:transparent] transition-[border-color,background-color,outline-color,outline-offset] duration-[180ms] ease-out placeholder:text-[var(--text-muted)] hover:border-[color-mix(in_srgb,var(--info-1)_55%,var(--switcher-border))]! focus-visible:border-[var(--info-1)]! focus-visible:outline-[var(--info-1)] focus-visible:outline-offset-2 focus-visible:[box-shadow:none!important] invalid:[box-shadow:none!important] invalid:border-[color-mix(in_srgb,var(--switcher-border)_86%,transparent)]!',
     'feedback-note-field': 'min-h-32 resize-none leading-[1.55]',

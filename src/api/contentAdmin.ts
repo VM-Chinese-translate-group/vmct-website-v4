@@ -134,6 +134,19 @@ export function loginContentWithVmpm(ticket: string) {
   return request<{ ok: true }>('/auth/login', { method: 'POST', body: JSON.stringify({ ticket }) })
 }
 
+export async function loginContentWithVmpmToken(token: string) {
+  const response = await fetch('/__dev/vmpm-ticket', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    redirect: 'error',
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok || result?.code !== 0 || typeof result.data?.ticket !== 'string')
+    throw new Error('无法验证 VMPM 管理员会话，请确认登录状态和管理权限。')
+  return loginContentWithVmpm(result.data.ticket)
+}
+
 interface AuthChallenge {
   id: string
   challenge: string

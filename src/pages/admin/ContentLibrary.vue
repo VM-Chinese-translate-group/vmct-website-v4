@@ -27,12 +27,16 @@
             class="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-[var(--info-soft)]"
             :class="{ 'bg-[var(--info-soft)]': page.id === selectedId }"
           >
-            <input
-              type="checkbox"
-              :checked="selectedChanges.includes(page.id)"
-              :aria-label="`选择 ${title(page)}`"
-              @change="toggleChange(page.id)"
-            />
+            <label class="relative flex shrink-0 cursor-pointer items-center">
+              <input
+                type="checkbox"
+                class="sr-only"
+                :checked="selectedChanges.includes(page.id)"
+                :aria-label="`选择 ${title(page)}`"
+                @change="toggleChange(page.id)"
+              />
+              <CheckboxIndicator :checked="selectedChanges.includes(page.id)" />
+            </label>
             <button
               class="min-w-0 flex-1 border-0 bg-transparent p-0 text-left text-[inherit]"
               type="button"
@@ -143,6 +147,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { ContentPageSummary } from '@/api/contentAdmin'
+import CheckboxIndicator from '@/components/CheckboxIndicator.vue'
 import { PAGE_TYPES, pageKindFromPath } from './contentConfig'
 import { parseMetadata, type PageKind } from './types'
 

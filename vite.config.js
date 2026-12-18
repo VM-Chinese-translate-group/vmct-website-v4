@@ -51,6 +51,20 @@ export default defineConfig(({ command, isPreview, isSsrBuild }) => ({
     host: process.env.HOST || '127.0.0.1',
     port: Number(process.env.PORT || 5173),
     proxy: {
+      '^/__dev/vmpm-ticket$': {
+        target: 'https://vmpm.vmct.top',
+        changeOrigin: true,
+        headers: { Origin: 'https://vmpm.vmct.top' },
+        rewrite: () => '/api/auth/content-sso/ticket',
+        bypass(req) {
+          const host = req.headers.host || ''
+          if (
+            req.method !== 'POST' ||
+            !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ||
+            req.headers.origin !== `http://${host}`
+          ) return false
+        },
+      },
       '/api/content': {
         target: process.env.CONTENT_API_ORIGIN || 'https://www.vmct.top',
         changeOrigin: true,

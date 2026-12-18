@@ -28,6 +28,12 @@
         class="select-menu-icon vm-select-select-menu-icon"
         aria-hidden="true"
       />
+      <span
+        v-else-if="selectedOption?.icon && selectedOption.monochromeIcon"
+        class="select-menu-icon vm-select-select-menu-icon bg-current"
+        :style="{ mask: `url(${selectedOption.icon}) center / contain no-repeat` }"
+        aria-hidden="true"
+      />
       <img
         v-else-if="selectedOption?.icon"
         :src="selectedOption.icon"
@@ -78,6 +84,12 @@
             class="select-menu-icon vm-select-select-menu-icon"
             aria-hidden="true"
           />
+          <span
+            v-else-if="option.icon && option.monochromeIcon"
+            class="select-menu-icon vm-select-select-menu-icon bg-current"
+            :style="{ mask: `url(${option.icon}) center / contain no-repeat` }"
+            aria-hidden="true"
+          />
           <img
             v-else-if="option.icon"
             :src="option.icon"
@@ -112,6 +124,7 @@ interface SelectOption<T> {
   label: string
   value: T
   icon?: string
+  monochromeIcon?: boolean
 }
 
 const props = defineProps<{
