@@ -329,4 +329,89 @@
   --un-prose-pre-bg: var(--bg-soft);
   --un-prose-th-borders: var(--switcher-border);
   --un-prose-td-borders: var(--switcher-border);
+  --prose-inline-code-bg: var(--bg-soft);
+}
+
+.markdown-body.vm-prose table {
+  width: max-content;
+  max-width: 100%;
+  border-collapse: collapse;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.markdown-body.vm-prose th,
+.markdown-body.vm-prose td {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--switcher-border);
+}
+
+.markdown-body.vm-prose thead th {
+  background-color: var(--bg-soft);
+  font-weight: 600;
+}
+
+.markdown-body.vm-prose tbody tr:nth-child(even) {
+  background-color: color-mix(in srgb, var(--bg-soft) 60%, transparent);
+}
+
+.markdown-body.vm-prose .custom-block {
+  --prose-inline-code-bg: var(--bg-alt);
+}
+
+.markdown-body.vm-prose .custom-block.tip {
+  --prose-inline-code-bg: var(--tip-soft);
+}
+
+.markdown-body.vm-prose .custom-block.info {
+  --prose-inline-code-bg: var(--info-soft);
+}
+
+.markdown-body.vm-prose .custom-block.warning {
+  --prose-inline-code-bg: var(--warning-soft);
+}
+
+.markdown-body.vm-prose .custom-block.details {
+  --prose-inline-code-bg: color-mix(in srgb, var(--details-1) 16%, transparent);
+}
+
+.markdown-body.vm-prose code:not(pre code) {
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background-color: var(--prose-inline-code-bg);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.markdown-body.vm-prose code::before,
+.markdown-body.vm-prose code::after {
+  content: none;
+}
+
+.markdown-body.vm-prose pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.markdown-body.vm-prose pre.shiki {
+  background-color: var(--shiki-light-bg, var(--un-prose-pre-bg));
+}
+
+.markdown-body.vm-prose pre.shiki,
+.markdown-body.vm-prose pre.shiki span {
+  color: var(--shiki-light, var(--un-prose-pre-code));
+}
+
+.dark .markdown-body.vm-prose pre.shiki {
+  background-color: var(--shiki-dark-bg, var(--un-prose-pre-bg));
+}
+
+.dark .markdown-body.vm-prose pre.shiki,
+.dark .markdown-body.vm-prose pre.shiki span {
+  color: var(--shiki-dark, var(--un-prose-pre-code));
 }
