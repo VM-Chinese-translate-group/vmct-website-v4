@@ -325,7 +325,7 @@ export default {
     loadError: 'Projects could not be loaded. Please try again later.',
     voteError: 'The vote could not be updated. Please try again later.',
     like: 'Request translation',
-    unlike: 'Remove vote',
+    viewCompleted: 'View translation',
     categories: { modpack: 'Modpacks', map: 'Maps', other: 'Other' },
     types: {
       modpack: {

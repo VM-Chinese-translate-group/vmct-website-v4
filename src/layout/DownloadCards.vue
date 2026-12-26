@@ -37,106 +37,150 @@
           <button
             class="filter-group-title catalog-filter-group-title"
             type="button"
+            :aria-expanded="openGroups.mc"
+            :aria-controls="`${filterId}-mc`"
             @click="toggleGroup('mc')"
           >
             <span>{{ $t('DownloadCards.minecraftVersion') }}</span>
-            <Icon :icon="openGroups.mc ? 'lucide:chevron-up' : 'lucide:chevron-down'" />
+            <Icon
+              icon="lucide:chevron-down"
+              class="transition-transform duration-200 motion-reduce:transition-none"
+              :class="{ 'rotate-180': openGroups.mc }"
+            />
           </button>
-          <div v-show="openGroups.mc" class="filter-options catalog-filter-options">
-            <button
-              class="catalog-filter-option [.mc-filter-option&]:[padding-block:6px]"
-              v-for="option in visibleMcVersionOptions"
-              :key="option.value"
-              type="button"
-              :class="[
-                'filter-option',
-                'mc-filter-option',
-                { active: selectedMcVersions.includes(option.value) },
-              ]"
-              :title="getStatusDescription(option.value)"
-              @click="toggleFilter(selectedMcVersions, option.value)"
-            >
-              <span>{{ option.label }}</span>
-              <span class="filter-count catalog-filter-count">{{ option.count }}</span>
-            </button>
-            <button
-              v-if="mcVersionOptions.length > COLLAPSED_OPTION_LIMIT"
-              class="filter-more [.filter-more&]:inline-flex [.filter-more&]:items-center [.filter-more&]:[gap:6px] [.filter-more&]:[width:fit-content] [.filter-more&]:[padding:7px_10px] [.filter-more&]:[color:var(--text-medium)] [.filter-more&]:font-inherit [.filter-more&]:[font-size:14px] [.filter-more&]:[font-weight:inherit] [.filter-more&]:[line-height:inherit] [.filter-more&]:cursor-pointer [.filter-more&]:[background:transparent] [.filter-more&]:[border:0] [.filter-more&]:[border-radius:8px] [.filter-more&:hover]:[color:var(--text-1)] [.filter-more&:hover]:[background:var(--switcher-item-hover)]"
-              type="button"
-              @click="showAllMcVersions = !showAllMcVersions"
-            >
-              <Icon :icon="showAllMcVersions ? 'lucide:chevron-up' : 'lucide:chevron-down'" />
-              <span>
-                {{
-                  showAllMcVersions ? $t('DownloadCards.showLess') : $t('DownloadCards.showMore')
-                }}
-              </span>
-            </button>
-          </div>
+          <CollapseContent :id="`${filterId}-mc`" :open="openGroups.mc">
+            <div class="filter-options catalog-filter-options">
+              <div>
+                <CollapseContent
+                  v-for="(options, index) in mcVersionGroups"
+                  :id="index === 1 ? `${filterId}-mc-more` : undefined"
+                  :key="index"
+                  :open="index === 0 || showAllMcVersions"
+                >
+                  <div
+                    class="flex flex-col gap-1"
+                    :class="{ 'pt-1': index === 1 && options.length }"
+                  >
+                    <button
+                      v-for="option in options"
+                      :key="option.value"
+                      class="catalog-filter-option [.mc-filter-option&]:[padding-block:6px]"
+                      type="button"
+                      :class="[
+                        'filter-option',
+                        'mc-filter-option',
+                        { active: selectedMcVersions.includes(option.value) },
+                      ]"
+                      :title="getStatusDescription(option.value)"
+                      @click="toggleFilter(selectedMcVersions, option.value)"
+                    >
+                      <span>{{ option.label }}</span>
+                      <span class="filter-count catalog-filter-count">{{ option.count }}</span>
+                    </button>
+                  </div>
+                </CollapseContent>
+              </div>
+              <button
+                v-if="mcVersionOptions.length > COLLAPSED_OPTION_LIMIT"
+                class="filter-more [.filter-more&]:inline-flex [.filter-more&]:items-center [.filter-more&]:[gap:6px] [.filter-more&]:[width:fit-content] [.filter-more&]:[padding:7px_10px] [.filter-more&]:[color:var(--text-medium)] [.filter-more&]:font-inherit [.filter-more&]:[font-size:14px] [.filter-more&]:[font-weight:inherit] [.filter-more&]:[line-height:inherit] [.filter-more&]:cursor-pointer [.filter-more&]:[background:transparent] [.filter-more&]:[border:0] [.filter-more&]:[border-radius:8px] [.filter-more&:hover]:[color:var(--text-1)] [.filter-more&:hover]:[background:var(--switcher-item-hover)]"
+                type="button"
+                :aria-expanded="showAllMcVersions"
+                :aria-controls="`${filterId}-mc-more`"
+                @click="showAllMcVersions = !showAllMcVersions"
+              >
+                <Icon
+                  icon="lucide:chevron-down"
+                  class="transition-transform duration-200 motion-reduce:transition-none"
+                  :class="{ 'rotate-180': showAllMcVersions }"
+                />
+                <span>
+                  {{
+                    showAllMcVersions ? $t('DownloadCards.showLess') : $t('DownloadCards.showMore')
+                  }}
+                </span>
+              </button>
+            </div>
+          </CollapseContent>
         </section>
 
         <section v-if="showLoaderFilter" class="filter-group catalog-filter-group">
           <button
             class="filter-group-title catalog-filter-group-title"
             type="button"
+            :aria-expanded="openGroups.loader"
+            :aria-controls="`${filterId}-loader`"
             @click="toggleGroup('loader')"
           >
             <span>{{ $t('DownloadCards.loader') }}</span>
-            <Icon :icon="openGroups.loader ? 'lucide:chevron-up' : 'lucide:chevron-down'" />
+            <Icon
+              icon="lucide:chevron-down"
+              class="transition-transform duration-200 motion-reduce:transition-none"
+              :class="{ 'rotate-180': openGroups.loader }"
+            />
           </button>
-          <div v-show="openGroups.loader" class="filter-options catalog-filter-options">
-            <button
-              class="catalog-filter-option"
-              v-for="option in loaderOptions"
-              :key="option.value"
-              type="button"
-              :class="[
-                'filter-option',
-                getLoaderClass(option.value),
-                { active: selectedLoaders.includes(option.value) },
-              ]"
-              @click="toggleFilter(selectedLoaders, option.value)"
-            >
-              <img
-                v-if="getLoaderIcon(option.value)"
-                :src="getLoaderIcon(option.value)"
-                class="filter-loader-icon [.filter-loader-icon&]:[width:16px] [.filter-loader-icon&]:[height:16px] [.filter-loader-icon&]:object-contain"
-                :alt="option.label"
-              />
-              <Icon v-else icon="lucide:layers" />
-              <span>{{ option.label }}</span>
-              <span class="filter-count catalog-filter-count">{{ option.count }}</span>
-            </button>
-          </div>
+          <CollapseContent :id="`${filterId}-loader`" :open="openGroups.loader">
+            <div class="filter-options catalog-filter-options">
+              <button
+                class="catalog-filter-option"
+                v-for="option in loaderOptions"
+                :key="option.value"
+                type="button"
+                :class="[
+                  'filter-option',
+                  getLoaderClass(option.value),
+                  { active: selectedLoaders.includes(option.value) },
+                ]"
+                @click="toggleFilter(selectedLoaders, option.value)"
+              >
+                <img
+                  v-if="getLoaderIcon(option.value)"
+                  :src="getLoaderIcon(option.value)"
+                  class="filter-loader-icon [.filter-loader-icon&]:[width:16px] [.filter-loader-icon&]:[height:16px] [.filter-loader-icon&]:object-contain"
+                  :alt="option.label"
+                />
+                <Icon v-else icon="lucide:layers" />
+                <span>{{ option.label }}</span>
+                <span class="filter-count catalog-filter-count">{{ option.count }}</span>
+              </button>
+            </div>
+          </CollapseContent>
         </section>
 
         <section class="filter-group catalog-filter-group">
           <button
             class="filter-group-title catalog-filter-group-title"
             type="button"
+            :aria-expanded="openGroups.status"
+            :aria-controls="`${filterId}-status`"
             @click="toggleGroup('status')"
           >
             <span>{{ $t('DownloadCards.status') }}</span>
-            <Icon :icon="openGroups.status ? 'lucide:chevron-up' : 'lucide:chevron-down'" />
+            <Icon
+              icon="lucide:chevron-down"
+              class="transition-transform duration-200 motion-reduce:transition-none"
+              :class="{ 'rotate-180': openGroups.status }"
+            />
           </button>
-          <div v-show="openGroups.status" class="filter-options catalog-filter-options">
-            <button
-              class="catalog-filter-option"
-              v-for="option in statusOptions"
-              :key="option.value"
-              type="button"
-              :class="[
-                'filter-option',
-                `status-${option.value}`,
-                { active: selectedStatuses.includes(option.value) },
-              ]"
-              @click="toggleFilter(selectedStatuses, option.value)"
-            >
-              <Icon :icon="getStatusIcon(option.value)" />
-              <span>{{ option.label }}</span>
-              <span class="filter-count catalog-filter-count">{{ option.count }}</span>
-            </button>
-          </div>
+          <CollapseContent :id="`${filterId}-status`" :open="openGroups.status">
+            <div class="filter-options catalog-filter-options">
+              <button
+                class="catalog-filter-option"
+                v-for="option in statusOptions"
+                :key="option.value"
+                type="button"
+                :class="[
+                  'filter-option',
+                  `status-${option.value}`,
+                  { active: selectedStatuses.includes(option.value) },
+                ]"
+                @click="toggleFilter(selectedStatuses, option.value)"
+              >
+                <Icon :icon="getStatusIcon(option.value)" />
+                <span>{{ option.label }}</span>
+                <span class="filter-count catalog-filter-count">{{ option.count }}</span>
+              </button>
+            </div>
+          </CollapseContent>
         </section>
       </aside>
 
@@ -382,10 +426,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive, shallowRef, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, reactive, shallowRef, watch, onMounted, onUnmounted, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/icons'
 import SelectMenu from '@/components/SelectMenu.vue'
+import CollapseContent from '@/components/CollapseContent.vue'
 import { getLoaderClass, getLoaderIcon } from '@/data/loaderIcons'
 import { formatUpdateDate } from '@/utils/dateFormat'
 import { getLocalizedResourceName, isEnglishLocale } from '@/utils/resourceDisplay'
@@ -406,6 +451,7 @@ const currentPage = ref(1)
 const itemsPerPage = ref(12)
 const sortKey = ref('updated-desc')
 const showAllMcVersions = ref(false)
+const filterId = `catalog-filter-${useId()}`
 const COLLAPSED_OPTION_LIMIT = 3
 const pageSizeOptions = [6, 12, 18].map((value) => ({ label: String(value), value }))
 const selectedMcVersions = ref<string[]>([])
@@ -492,13 +538,13 @@ const mcVersionOptions = computed(() =>
   ),
 )
 
-const visibleMcVersionOptions = computed(() =>
-  showAllMcVersions.value
-    ? mcVersionOptions.value
-    : [...mcVersionOptions.value]
-        .sort((a, b) => b.count - a.count)
-        .slice(0, COLLAPSED_OPTION_LIMIT),
-)
+const mcVersionGroups = computed(() => {
+  const popular = [...mcVersionOptions.value]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, COLLAPSED_OPTION_LIMIT)
+  const remaining = mcVersionOptions.value.filter((option) => !popular.includes(option))
+  return [popular, remaining]
+})
 
 const loaderOptions = computed(() =>
   makeOptions(

@@ -315,7 +315,7 @@ export default {
     loadError: '项目加载失败，请稍后重试。',
     voteError: '点赞操作失败，请稍后重试。',
     like: '想汉化',
-    unlike: '取消点赞',
+    viewCompleted: '前往查看',
     categories: {
       modpack: '整合包',
       map: '地图',

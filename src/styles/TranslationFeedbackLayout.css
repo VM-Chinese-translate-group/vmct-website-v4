@@ -88,6 +88,14 @@
   color: var(--info-1);
 }
 
+.feedback-voted-heart {
+  color: var(--danger-1);
+}
+
+.feedback-voted-heart :deep(path) {
+  fill: currentColor;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .feedback-card:hover {
     border-color: color-mix(in srgb, var(--info-1) 45%, var(--switcher-border));

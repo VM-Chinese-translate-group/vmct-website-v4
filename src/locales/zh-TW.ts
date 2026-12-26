@@ -316,7 +316,7 @@ export default {
     loadError: '項目載入失敗，請稍後重試。',
     voteError: '點讚操作失敗，請稍後重試。',
     like: '想漢化',
-    unlike: '取消點讚',
+    viewCompleted: '前往查看',
     categories: {
       modpack: '模組包',
       map: '地圖',

@@ -462,26 +462,39 @@
               <span
                 class="inline-flex min-w-0 items-center gap-2 text-base font-700 tabular-nums text-[var(--text-medium)]"
               >
-                <Icon class="size-[1.1rem] shrink-0" icon="lucide:heart" aria-hidden="true" />
+                <Icon
+                  class="size-[1.1rem] shrink-0"
+                  :class="{ 'feedback-voted-heart': item.votedByCurrentVisitor }"
+                  icon="lucide:heart"
+                  aria-hidden="true"
+                />
                 {{ item.voteCount }}
               </span>
               <button
                 class="feedback-card-vote feedback-flat-control inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-solid border-transparent bg-[var(--btn-primary-bg)] px-4 py-2 font-inherit text-sm font-700 text-white transition-colors hover:bg-[var(--btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-[var(--info-1)] focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60"
                 type="button"
-                :disabled="votingIds.has(item.id)"
-                :aria-busy="votingIds.has(item.id)"
-                :aria-pressed="item.votedByCurrentVisitor"
-                @click="toggleVote(item)"
+                :disabled="
+                  votingIds.has(item.id) || (item.status === 'completed' && !!viewingItemId)
+                "
+                :aria-busy="votingIds.has(item.id) || viewingItemId === item.id"
+                :aria-pressed="item.status === 'completed' ? undefined : item.votedByCurrentVisitor"
+                @click="item.status === 'completed' ? viewCompleted(item) : toggleVote(item)"
               >
-                <Icon
-                  :icon="item.votedByCurrentVisitor ? 'lucide:heart' : 'lucide:heart-plus'"
-                  aria-hidden="true"
-                />
-                {{
-                  item.votedByCurrentVisitor
-                    ? $t('translationFeedback.unlike')
-                    : $t('translationFeedback.like')
-                }}
+                <template v-if="item.status === 'completed'">
+                  <Icon icon="lucide:arrow-up-right" aria-hidden="true" />
+                  {{ $t('translationFeedback.viewCompleted') }}
+                </template>
+                <template v-else>
+                  <Icon
+                    :icon="item.votedByCurrentVisitor ? 'lucide:heart' : 'lucide:heart-plus'"
+                    aria-hidden="true"
+                  />
+                  {{
+                    item.votedByCurrentVisitor
+                      ? $t('translationFeedback.cancel')
+                      : $t('translationFeedback.like')
+                  }}
+                </template>
               </button>
             </div>
           </article>
@@ -495,6 +508,11 @@
         />
       </section>
     </div>
+    <SearchOverlay
+      :visible="!!completedSearch"
+      :initial-keyword="completedSearch"
+      @close="completedSearch = ''"
+    />
   </main>
 </template>
 
@@ -502,6 +520,10 @@
 import { useTimeoutFn } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useSiteContent } from '@/content/store'
+import { normalizeSearchText } from '@/utils/search'
+import SearchOverlay from '@/components/NavBar/SearchOverlay.vue'
 
 import {
   listFeedbackItems,
@@ -524,6 +546,10 @@ import {
 } from '@/types/translationFeedback'
 
 const { t } = useI18n()
+const router = useRouter()
+const { loadSearchIndex } = useSiteContent()
+const viewingItemId = ref<string>()
+const completedSearch = ref('')
 const PAGE_SIZE = 18
 
 const feedbackPlatformIcons = [
@@ -656,6 +682,34 @@ async function loadItems() {
       if (itemsController === controller) itemsController = undefined
     }
   }
+}
+
+async function viewCompleted(item: FeedbackItem) {
+  viewingItemId.value = item.id
+  const currentRoute = router.currentRoute.value
+  try {
+    const index = await loadSearchIndex()
+    if (router.currentRoute.value !== currentRoute) return
+    const name = normalizeSearchText(item.displayName)
+    const prefix =
+      item.category === 'modpack' ? '/modpacks/' : item.category === 'map' ? '/map/' : ''
+    const matches = index.filter(
+      (entry) =>
+        entry.url.startsWith(prefix) &&
+        [entry.originalName, entry.title, entry.titleTW].some(
+          (title) => title && normalizeSearchText(title) === name,
+        ),
+    )
+    if (matches.length === 1) {
+      await router.push(matches[0]!.url)
+      return
+    }
+  } catch {
+    // The search overlay can retry loading the index.
+  } finally {
+    viewingItemId.value = undefined
+  }
+  if (router.currentRoute.value === currentRoute) completedSearch.value = item.displayName
 }
 
 function selectCategory(category: FeedbackCategory) {

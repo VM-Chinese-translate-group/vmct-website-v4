@@ -129,7 +129,7 @@ interface HighlightPart {
   text: string
 }
 
-const props = defineProps<{ visible: boolean }>()
+const props = defineProps<{ visible: boolean; initialKeyword?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const router = useRouter()
 const content = useSiteContent()
@@ -324,6 +324,7 @@ watch(
   (newVal) => {
     if (newVal) {
       lockBodyScroll()
+      if (props.initialKeyword !== undefined) keyword.value = props.initialKeyword
       loadIndex()
       if (keyword.value) void performSearch()
     } else {
